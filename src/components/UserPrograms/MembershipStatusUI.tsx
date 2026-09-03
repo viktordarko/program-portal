@@ -1,6 +1,6 @@
+import { getMembershipConfig } from "@/config/membershipTiers";
 import { Program } from "@/interfaces";
 import { cssVars } from "@/utilities/cssVars";
-import { getMembershipConfig } from "@/utilities/membershipsConfig";
 
 import styles from "./MembershipStatusUI.module.css";
 

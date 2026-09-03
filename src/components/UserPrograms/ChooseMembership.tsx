@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import React, { useMemo } from "react";
 
 import { ValidProgram } from "@/components/Reused/handlers/programProcessing";
@@ -6,7 +5,8 @@ import {
   getIndependentMemberships,
   getTieredMemberships,
   MEMBERSHIPS_CONFIG,
-} from "@/utilities/membershipsConfig";
+} from "@/config/membershipTiers";
+import { cssVars } from "@/utilities/cssVars";
 
 import styles from "./ChooseMembership.module.css";
 import { useMembershipsInfo } from "./helpers/getMembershipsInfo";
@@ -89,17 +89,16 @@ const ChooseMembership = ({
 
   return (
     <>
-      <h2 className={styles.subtitle}>Memberships</h2>
+      <h2 className={styles.subtitle}>Membership tiers</h2>
       <MembershipStatusUI memberships={highestTieredMembership ? [highestTieredMembership] : []} />
-      <div className={styles.mainGrid}>
+      <div
+        className={styles.mainGrid}
+        style={cssVars({ "--tier-count": Math.max(1, tieredMembershipsToDisplay.length) })}
+      >
         {tieredMembershipsToDisplay?.map((membership) => (
           <React.Fragment key={membership._id}>
-            <ProgramHOC
-              program={membership}
-              locked={checkLevel(membership._id)}
-              gridArea={styles[membership._id]}
-            />
-            <div className={clsx(styles.nowPlaying, styles[`nowPlaying-${membership._id}`])}>
+            <ProgramHOC program={membership} locked={checkLevel(membership._id)} />
+            <div className={styles.nowPlaying}>
               <ProgramsGrid
                 filteredPrograms={(programsByMembership[membership._id] ?? []).reduce(
                   (acc, p) => {
@@ -134,11 +133,7 @@ const ChooseMembership = ({
 
               return (
                 <React.Fragment key={membershipConfig.id}>
-                  <ProgramHOC
-                    program={membership}
-                    locked={!isOwned}
-                    gridArea={styles[membership._id]}
-                  />
+                  <ProgramHOC program={membership} locked={!isOwned} />
                 </React.Fragment>
               );
             })}

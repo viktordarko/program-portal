@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 
 import { withDefaultValues } from "@/components/Reused/FormRelated/withDefaultValues";
+import { asset } from "@/config/cloudinary";
+import { site } from "@/config/site";
 import { useEditUserInfo } from "@/hooks/useEditUserInfo";
 import { DataForForm, LoggedInUser } from "@/interfaces";
 import { WELCOME_PAGE_FORM_FIELDS } from "@/utilities/data";
@@ -49,10 +51,7 @@ const ModalForm = ({
   return (
     <div className={styles.overlay}>
       <dialog className={styles.dialog} ref={dialogRef} onCancel={closeModalFunc}>
-        <img
-          src="https://res.cloudinary.com/demo/image/upload/t_logo/f_auto/portal/logo-white"
-          alt="Program Portal logo"
-        />
+        <img src={asset(site.assets.logo, "logo")} alt={`${site.name} logo`} />
         <Form formFields={formFields} onSubmit={onSubmit}>
           <Button withTheme type="submit" disabled={isPending}>
             Confirm Account

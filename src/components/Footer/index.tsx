@@ -1,5 +1,8 @@
 import { useLocation } from "react-router-dom";
 
+import { asset } from "@/config/cloudinary";
+import { site } from "@/config/site";
+
 import CopyrightInfo from "./CopyrightInfo";
 import Disclaimer from "./Disclaimer";
 import styles from "./index.module.css";
@@ -12,10 +15,7 @@ const Footer = () => {
     <footer className={styles.container}>
       {pathname !== "/" && (
         <>
-          <img
-            src="https://res.cloudinary.com/demo/image/upload/t_logo/f_auto/portal/logo-white"
-            alt="Program Portal logo"
-          />
+          <img src={asset(site.assets.logo, "logo")} alt={`${site.name} logo`} />
           <SocialMediaSection theme="light" />
         </>
       )}

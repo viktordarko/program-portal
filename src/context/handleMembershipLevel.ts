@@ -1,14 +1,14 @@
 import { isExpiryValid } from "@/components/Reused/handlers/programProcessing";
+import { ACCESS_GATE } from "@/config/accessGate";
+import { MEMBERSHIPS_CONFIG } from "@/config/membershipTiers";
 import { MembershipLevelProps, ProgramsOfUser } from "@/interfaces";
-import { MEMBERSHIPS_CONFIG } from "@/utilities/membershipsConfig";
-import { selectedProgram } from "@/utilities/programdata";
 
 export const handleMembershipLevel = ({
   userPrograms,
 }: {
   userPrograms: Record<string, ProgramsOfUser>;
 }): MembershipLevelProps => {
-  const { requirement } = selectedProgram;
+  const { requirement } = ACCESS_GATE;
 
   let levelObject = {
     level: 0,

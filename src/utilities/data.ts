@@ -1,4 +1,6 @@
-import { EmailIcon, FacebookMessengerIcon, InstagramIcon } from "./icons";
+import { site } from "@/config/site";
+
+import { EmailIcon, GitHubIcon } from "./icons";
 
 // Custom module names
 export const SPECIAL_MODULE_NAMES = ["Welcome Call", "Last Module"];
@@ -6,6 +8,7 @@ export const SPECIAL_MODULE_NAMES = ["Welcome Call", "Last Module"];
 // Header navigation
 export const SECTIONS_DATA = [
   { id: "myprograms", label: "MY PROGRAMS", authenticatedOnly: true },
+  { id: "memberships", label: "MEMBERSHIPS" },
   { id: "shop", label: "SHOP" },
   { id: "contact", label: "CONTACT" },
 ];
@@ -20,6 +23,7 @@ export const MOBILE_SECTIONS_DATA = [
   // { id: "programs", label: "ALL PROGRAMS" },
   { id: "myprograms", label: "MY PROGRAMS", authenticatedOnly: true },
   // { id: "freeprograms", label: "FREE CONTENT", authenticatedOnly: true },
+  { id: "memberships", label: "MEMBERSHIPS" },
   { id: "shop", label: "SHOP" },
   { id: "contact", label: "CONTACT" },
 ];
@@ -54,7 +58,8 @@ export const WELCOME_PAGE_FORM_FIELDS = [
   {
     id: "emailConsent",
     label: "Email consent",
-    helperText: "By checking this box you agree to receive occasional emails (optional)",
+    helperText:
+      "By checking this box you agree to receive occasional emails about this demo (optional)",
     type: "checkbox",
   },
 ];
@@ -63,25 +68,17 @@ export const WELCOME_PAGE_FORM_FIELDS = [
 
 export const CONTACT_INFORMATION = [
   {
-    id: "messenger",
-    label: "Messenger",
-    contactInfo: "https://m.me/example",
-    icon: FacebookMessengerIcon,
-    color: "cornflowerblue",
-    thickness: "9",
-  },
-  {
-    id: "instagram",
-    label: "Instagram",
-    contactInfo: "https://ig.me/m/example/",
-    icon: InstagramIcon,
-    color: "#dd2a7b",
-    thickness: "8",
+    id: "github",
+    label: "GitHub",
+    contactInfo: site.social.github,
+    icon: GitHubIcon,
+    color: "white",
+    thickness: ".5",
   },
   {
     id: "email",
     label: "Email",
-    contactInfo: "contact@example.com",
+    contactInfo: site.contactEmail,
     icon: EmailIcon,
     color: "darkgrey",
     thickness: ".5",

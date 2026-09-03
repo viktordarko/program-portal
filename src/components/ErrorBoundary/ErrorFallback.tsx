@@ -3,12 +3,11 @@ import type { FallbackProps } from "react-error-boundary";
 import { useNavigate } from "react-router-dom";
 
 import { Button, NeonContainer, WelcomeDiv } from "@/components/Reused/atoms";
+import { site } from "@/config/site";
 import { useAuth } from "@/context/useAuth";
 import { useUserQuery } from "@/context/useUserQuery";
 
 import styles from "./ErrorFallback.module.css";
-
-const SUPPORT_EMAIL = "support@example.com";
 
 const ErrorFallback = ({ error, resetErrorBoundary }: FallbackProps) => {
   const navigate = useNavigate();
@@ -44,9 +43,9 @@ const ErrorFallback = ({ error, resetErrorBoundary }: FallbackProps) => {
   const detailText = useMemo(() => detailLines.join("\n"), [detailLines]);
 
   const mailtoHref = useMemo(() => {
-    const subject = encodeURIComponent("Program Portal Error Report");
+    const subject = encodeURIComponent(`${site.name} error report`);
     const body = encodeURIComponent(detailText);
-    return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+    return `mailto:${site.supportEmail}?subject=${subject}&body=${body}`;
   }, [detailText]);
 
   const handleNavigation = (path: string) => {

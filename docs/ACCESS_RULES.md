@@ -1,796 +1,214 @@
-# Program Access Rules
+# Program access rules
 
-## Overview
+This document describes how the portal decides what a member can open. It covers standalone programs, single-level combos (bundles and memberships) and multi-level nested combo hierarchies. Everything below is checked against the implementation; where the original backend and the client-side engine differ, the difference is spelled out in [Where the rules run](#where-the-rules-run).
 
-This document defines the complete business logic for validating user access to video programs. The system supports standalone programs, single-level combos (bundles/memberships), and multi-level nested combo hierarchies (up to 4+ levels deep).
+**Key principle:** access is granted only when the member owns the top-level parent, the requested content sits where the hierarchy says it does, every pending requirement is satisfied, the resolved expiry date is not in the past, **and** the content was not added after an expired ancestor's expiry date.
 
-**Key Principle**: Access is granted only when a user owns the parent program, the content structure is valid, all pending requirements are satisfied, expiry dates are not expired, AND content was not added after an expired ancestor's expiry date.
+## Where the rules run
 
-Implementation notes:
+| Concern                                                             | Where                                                                                                                            | Notes                                                                                                                                            |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Listing, locking and labelling programs (My Programs grid, Profile) | Client engine in `src/components/Reused/handlers/programProcessing/`                                                             | Entry points `processUserProgramsForAvailability` and `processUserProgramsForDisplay`                                                            |
+| Serving a program's videos                                          | Originally the API (`GET /api/get-videos/:programId?combo=`) with HTTP `402` for denied/expired and `403` for a broken hierarchy | In this portfolio build the in-browser mock reuses the client engine for the same decision, so the grid and the watch page agree by construction |
+| Notes limit                                                         | Client only, 20 notes **per module**                                                                                             | The API only capped note length at 500 characters                                                                                                |
 
-- Backend enforces these rules on video access (e.g., `/api/get-program-videos`).
-- Frontend mirrors the logic for display/classification in `src/components/Reused/handlers/programProcessing/`.
+Two behaviours of the original API are worth knowing because the mock mirrors them:
 
----
+- A request **without** `?combo=` only checks direct ownership and expiry; the post-expiry lock needs the hierarchy, so it does not apply there.
+- The API checked ownership and structure before the post-expiry lock. The client engine checks the lock first. The outcome is the same either way; only the order (and, on the API, whether you got `402` or `403`) differs.
 
-## Validation Priority Order
-
-Access validation runs in strict priority order:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ PRIORITY 0: Post-Expiry Content Lock                        │
-│ Block content added after expired ancestor's expiry date    │
-│ Missing addedAt = legacy content, allowed to proceed        │
-└─────────────────────────────────────────────────────────────┘
-                            ↓ (if passes)
-┌─────────────────────────────────────────────────────────────┐
-│ PRIORITY 1: Ownership & Structural Validation               │
-│ User must own top-level parent + valid hierarchy chain      │
-└─────────────────────────────────────────────────────────────┘
-                            ↓ (if passes)
-┌─────────────────────────────────────────────────────────────┐
-│ PRIORITY 2: Pending Status Validation                       │
-│ Check customExpiryDates for pending content activation      │
-└─────────────────────────────────────────────────────────────┘
-                            ↓ (if passes OR not pending)
-┌─────────────────────────────────────────────────────────────┐
-│ PRIORITY 3: Expiry Date Resolution                          │
-│ Validate expiry dates (Lifetime/explicit/default/same)      │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-                      ✅ GRANT ACCESS
-```
-
----
-
-## Core Concepts
-
-### Program Types
-
-- **Standalone Program**: Individual video program not nested within any bundle or membership
-- **Bundle**: Collection of programs and/or other bundles
-- **Membership**: Top-level subscription containing programs and bundles
-- **Nested Hierarchy**: Bundles can contain other bundles, creating multi-level structures
-
-### Expiry Date Types
-
-Programs and nested content can have different expiry behaviors:
-
-| Type                | Meaning                                                  |
-| ------------------- | -------------------------------------------------------- |
-| `"Lifetime Access"` | Never expires - user always has access                   |
-| `"same"`            | Inherits expiry from parent (resolves up the chain)      |
-| `"default"`         | Uses the program's default expiry date from its document |
-| `YYYY-MM-DD`        | Specific date - access expires if date is in the past    |
-
-### Availability Status
-
-Content can be in one of two availability states:
-
-- **Available**: Accessible immediately (subject to expiry date validation)
-- **Pending**: Requires explicit activation via user's `customExpiryDates` entry
-
-### User Data Structure
-
-Users have two key fields for access control:
-
-**`user.programs` record**: Keys are program IDs the user owns; values contain expiry and membership info
+## Validation priority order
 
 ```
-{
-  "testmembership": {
-    programId: "testmembership",
-    expiryDate: "2025-12-31",
-    isMembership: true
-  }
+Priority 0  Post-expiry content lock
+            Block content added after an expired ancestor's expiry date.
+            Missing addedAt = legacy content, allowed to proceed.
+                     ↓
+Priority 1  Ownership and structure
+            Member must own the top-level parent, and the chain must be valid.
+                     ↓
+Priority 2  Pending status
+            Pending content needs an entry in customExpiryDates.
+                     ↓
+Priority 3  Expiry resolution
+            Lifetime / explicit date / "default" / "same" (inherited).
+                     ↓
+            Grant access
+```
+
+## Core concepts
+
+### Program types
+
+- **Standalone program** — a video program not nested in anything.
+- **Bundle** — a collection of programs and/or other bundles.
+- **Membership** — a top-level subscription containing programs and bundles.
+- **Nested hierarchy** — bundles can contain bundles; the demo data goes four levels deep.
+
+The type is derived from two flags on the program document: `isMembership` wins over `isBundle`; neither means a standalone program.
+
+### Expiry date types
+
+| Value               | Meaning                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `"Lifetime Access"` | Never expires                                                                                                   |
+| `"same"`            | Inherit from the parent (resolved up the chain). Only allowed on a link inside a combo, never on a direct grant |
+| `"default"`         | Defer to the next level down (see Rule 4 and Rule 5)                                                            |
+| `YYYY-MM-DD`        | Expires after that day. **The expiry day itself still grants access**                                           |
+
+### Availability
+
+Content is either **Available** (subject to expiry) or **Pending** (needs activation through `customExpiryDates`). Catalog entries can also be `Unavailable` (retired: dropped from the grid, though content granted through it survives), `Coming Soon` (shown, not openable) and `Now Playing` (a featured `Available`).
+
+### Member data
+
+```
+programs: {
+  "tier-3": { programId: "tier-3", expiryDate: "2027-12-31", isMembership: true }
 }
-```
-
-**`customExpiryDates` object**: Overrides for pending or special-case content
-
-```
-{
-  "thelibrary": "2025-11-15",      // Explicit activation date
-  "sampleprogram": "default",     // Use program's default expiry
-  "bonuscontent": "same"          // Inherit from parent
-}
-```
-
----
-
-## Access Validation Rules
-
-### Rule 0: Post-Expiry Content Lock (Priority 0 - Runs FIRST)
-
-**Purpose**: Prevent expired users from accessing content added after their subscription ended.
-
-**When It Applies**:
-
-- User owns a parent (membership/bundle) that is expired
-- Nested content has an `addedAt` timestamp
-
-**Validation Logic**:
-
-```
-IF accessCeilingDate exists (an ancestor is expired) AND
-   linkAddedAt exists (not legacy content) AND
-   linkAddedAt > accessCeilingDate (content added after expiry)
-THEN → Deny access (return Unavailable)
-ELSE → Proceed to Rule 1 (Pending validation)
-```
-
-**Key Behaviors**:
-
-1. **Ceiling Establishment**: When a parent combo is expired, its resolved expiry date becomes the "access ceiling" for ALL descendants
-2. **Ceiling Propagation**: The ceiling cascades down through the entire hierarchy, even through lifetime bundles
-3. **Legacy Content Assumption**: Missing `addedAt` = legacy content added before tracking began → allowed to proceed
-4. **Explicit Blocks**: Content with `addedAt` > ceiling is immediately blocked, skipping Pending and Expiry checks
-
-**Example Scenario**:
-
-```
-User owns: testmembership (expired 2020-01-15)
-testmembership contains:
-  - oldcourse (no addedAt) → ✅ Legacy, proceeds to Pending/Expiry checks
-  - newcourse (addedAt: 2025-11-13) → ❌ BLOCKED (added after expiry)
-  - testbundle (expiryDate: "same", no addedAt) → ✅ Legacy, proceeds
-    - testbundle.programs[] → All checked against ceiling = 2020-01-15
-```
-
-**Critical**: This rule runs BEFORE Pending (Rule 3) and Expiry (Rule 4) validation.
-
----
-
-### Rule 1: Ownership Requirement
-
-**For Non-Combo Programs**: User must have `user.programs[programId]` with a valid (non-expired) expiry date.
-
-**For Combo Hierarchies**: User must own the **top-level parent** via `user.programs[topParentId]` (the last item in the combo hierarchy).
-
-Example: For `combo: "testbundle2,testmembership"`, user must own `testmembership`.
-
----
-
-### Rule 2: Structural Validation
-
-The requested program must exist in the EXACT location specified by the combo hierarchy:
-
-1. **The target program MUST be found in the first combo (level 0) - the immediate parent**
-2. Each nested combo must exist in its parent combo's `programs` array
-3. The complete chain from immediate parent → grandparent → ... → top parent must be valid
-4. **All hierarchy links are validated to ensure the exact path is correct**
-
-**Example**: Requesting `samplecourse` with `combo: "testbundle2,testmembership"`
-
-- `samplecourse` **MUST** exist in `testbundle2.programs[]` ← Required at level 0
-- `testbundle2` must exist in `testmembership.programs[]` ← Parent chain validation
-
-**Critical Rule**: The program must be in the **first combo specified**, not just anywhere in the hierarchy.
-
-**Example of Invalid Request #1** (Wrong immediate parent):
-
-```
-Request: programId: "samplecourse", combo: "testbundle2,testmembership"
-Reality: "samplecourse" exists in "testmembership.programs[]" but NOT in "testbundle2.programs[]"
-Result: 403 Forbidden - Program not found in immediate parent "testbundle2"
-```
-
-**Example of Invalid Request #2** (Broken hierarchy chain):
-
-```
-Request: programId: "intro-course", combo: "wrongbundle,thelibrary,membership"
-Reality: "intro-course" exists in "wrongbundle.programs[]" BUT "wrongbundle" not in "thelibrary.programs[]"
-Result: 403 Forbidden - "wrongbundle" not found in parent combo "thelibrary"
-```
-
-If the program is not in the first combo OR any link in the chain is missing, access is **denied**.
-
----
-
-### Rule 3: Pending Status Validation (Priority 2)
-
-**Pending status is checked AFTER post-expiry content lock (Rule 0) but BEFORE expiry dates**. This is the second most restrictive check.
-
-#### For Nested Combos in Hierarchy
-
-The system checks each nested combo's availability status **within its parent's programs array**, traversing from top parent down to the immediate parent of the target.
-
-**Process**:
-
-1. Start at the top-level parent combo
-2. Look at its `programs` array
-3. Find the child combo entry
-4. Check if that child combo has `availability: "Pending"`
-5. If pending:
-
-- Check if `customExpiryDates[childComboId]` exists and is valid (not expired)
-- If missing or expired → **Deny access** (combo is locked)
-- If valid → Continue to next level
-
-6. Repeat for each level until reaching the target program's parent
-
-**Critical Insight**: We check the nested combo's availability **as defined in the parent**, not the combo's own document availability. This allows parent-level control over nested content access.
-
-#### For Target Program
-
-After all parent combos pass pending validation, check the target program:
-
-- If `availability: "Pending"`:
-  - Check `customExpiryDates[programId]` exists and is valid
-  - If missing or expired → **Deny access**
-  - If valid → Skip expiry validation (pending takes priority)
-
-#### Pending Status Takes Full Priority
-
-When an item is pending, access is controlled by its custom date entry:
-
-- If the custom date is valid (e.g., a future date or Lifetime Access), the item passes pending validation.
-- If the custom date is expired or missing, access is denied at this step.
-
----
-
-### Rule 4: Expiry Date Resolution (Priority 3)
-
-**Only runs if content is NOT pending**.
-
-Expiry dates are resolved based on their type:
-
-#### Lifetime Access
-
-Always valid - grants permanent access.
-
-#### Explicit Date (YYYY-MM-DD)
-
-Compare with today's date:
-
-- If date is today or future → Valid
-- If date is in the past → Invalid (access denied)
-
-#### "default"
-
-`"default"` never names a date directly. It means **defer to the next level down**, and
-only a level that is _itself_ `"default"` continues the fall-through.
-
-Set on a combo entry, the next level down is the program's own document:
-
-1. Query the program's document for its `expiryDate` field
-2. Use that date for validation
-3. If no default exists or it's expired → Invalid
-
-Set in `customExpiryDates`, the next level down is the **combo entry**, not the program
-document — see Rule 5.
-
-#### "same" (Inheritance Chain)
-
-Resolve up the parent hierarchy:
-
-1. Start at the target program with `expiryDate: "same"`
-2. Look at immediate parent combo
-3. If parent has `expiryDate: "same"` → Continue to grandparent
-4. If parent has `expiryDate: "default"` → Fetch parent's program default
-5. If parent has explicit date or "Lifetime Access" → Use that
-6. If reached user's owned program → Use that program's expiry date
-7. Continue recursion until a concrete date is found
-
-**Example Chain**:
-
-```
-sampleprogram (same)
-  → samplebundle (same)
-    → thelibrary (same)
-      → testmembership (user owns: "2025-12-31")
-        = Final resolved date: "2025-12-31"
-```
-
-If any resolved date is expired → **Deny access**.
-
----
-
-### Rule 5: Custom Expiry Dates Override
-
-Entries in `customExpiryDates` take precedence for:
-
-1. **Pending content activation** (required for pending items)
-2. **Special expiry overrides** (optional, can override default behavior)
-
-Custom dates can be any expiry type: `"same"`, `"default"`, `"YYYY-MM-DD"`, or `"Lifetime Access"`.
-
-**When custom dates are used**:
-
-- For pending combos: Custom date must exist and be valid
-- For pending programs: Custom date must exist and be valid
-- For available content: Custom dates are optional overrides
-
-#### `"default"` inside `customExpiryDates` — the fall-through chain
-
-A custom `"default"` resolves to **the combo entry's own `expiryDate`**, not straight to
-the program's document. The document is only reached when the entry is _also_ `"default"`.
-The full precedence, highest first:
-
-| `customExpiryDates[programId]` | Combo entry `expiryDate` | Resolves to                             |
-| ------------------------------ | ------------------------ | --------------------------------------- |
-| a concrete date                | anything                 | the custom date                         |
-| `"default"`                    | a concrete date          | the **combo entry's** date              |
-| `"default"`                    | `"default"`              | the **program document's** `expiryDate` |
-| absent, entry is Pending       | anything                 | Denied — pending needs a custom entry   |
-
-**Worked example.** `programA`'s own document has `expiryDate: "2020-02-02"`.
-
-- A bundle holds `programA` with entry `expiryDate: "default"` → resolves to `2020-02-02`.
-- A bundle holds `programA` with entry `expiryDate: "2021-01-01"`, `availability: "Pending"`,
-  and the user's `customExpiryDates.programA` is `"default"` → resolves to **`2021-01-01`**,
-  the entry's date. It does _not_ jump to `2020-02-02`.
-- Same link, but `customExpiryDates.programA` is a concrete date → that date wins.
-- Same link, but the entry's `expiryDate` is `"default"` too → the chain falls all the way
-  through to the program document's `2020-02-02`.
-
-> This is the behavior `isExpiryValid` implements, and it is pinned by
-> `tests/programProcessing/expiry.test.ts`. An earlier reading of this section took
-> Rule 4's `"default"` to mean "always the program document", which would collapse the
-> middle row of the table above. It does not.
-
----
-
-## Real-World Examples
-
-### Example 1: Simple Standalone Program
-
-**Request**:
-
-```
-userId: "user123"
-programId: "intro-course"
-combo: (none)
-```
-
-**Validation**:
-
-1. Check `user.programs["intro-course"]` exists ✓
-2. Check expiry date: `"2025-12-31"` (not expired) ✓
-3. **Result**: ✅ Access granted
-
----
-
-### Example 2: Single-Level Bundle
-
-**Structure**:
-
-```
-Sample Bundle (user owns, expires 2025-12-31)
-  └── Intro Course (target, expiryDate: "same")
-```
-
-**Request**:
-
-```
-userId: "user123"
-programId: "intro-course"
-combo: "sample-bundle"
-```
-
-**Validation**:
-
-1. User owns `sample-bundle` ✓
-2. `intro-course` exists in `sample-bundle.programs[]` ✓
-3. No pending checks needed (both available) ✓
-4. Resolve expiry: `"same"` → inherits from bundle → `"2025-12-31"` ✓
-5. **Result**: ✅ Access granted
-
----
-
-### Example 3: The Library (Multi-Level with Pending Parent)
-
-**Structure**:
-
-```
-Premium Membership (user owns, expires 2025-12-31)
-  └── The Library (pending, expiryDate: "same")
-        └── Sample Bundle (available, expiryDate: "same")
-              └── Intro Course (target, expiryDate: "Lifetime Access")
-```
-
-**Request**:
-
-```
-userId: "user123"
-programId: "intro-course"
-combo: "sample-bundle,thelibrary,membership"
-```
-
-#### Scenario A: User WITHOUT Library Access
-
-**User Data**:
-
-```
-programs: { "membership": { programId: "membership",expiryDate: "2025-12-31", isMembership: true } }
-customExpiryDates: {}  // Empty - no library activation
-```
-
-**Validation**:
-
-1. User owns `membership` ✓
-2. Structure validation: All links in chain exist ✓
-3. **Pending check**:
-   - Check `membership.programs[]` → find `thelibrary` entry
-   - `thelibrary` has `availability: "Pending"` ⚠️
-   - Look for `customExpiryDates["thelibrary"]` → **Not found** ❌
-4. **Result**: ❌ Access denied (library is locked)
-
-#### Scenario B: User WITH Library Access (Valid Date)
-
-**User Data**:
-
-```
-programs: { "membership": { programId: "membership",expiryDate: "2025-12-31", isMembership: true } }
-customExpiryDates: { "thelibrary": "2025-11-15" }
-```
-
-**Validation**:
-
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. **Pending check**:
-   - `thelibrary` is pending
-   - `customExpiryDates["thelibrary"]` = `"2025-11-15"` ✓
-   - Date is valid (not expired) ✓
-4. Target program `intro-course` is available (not pending) ✓
-5. Skip expiry check (library pending took priority) ✓
-6. **Result**: ✅ Access granted
-
-#### Scenario C: User WITH Library Access (But Sample Program Expired)
-
-**User Data**:
-
-```
-programs: { "membership": { programId: "membership",expiryDate: "2025-12-31", isMembership: true } }
 customExpiryDates: {
-  "thelibrary": "2025-12-31",
-  "sampleprogram": "2024-09-10"  // Expired!
+  "library":   "2027-06-30",   // explicit activation date
+  "bonus":   "same",         // inherit from the parent
+  "extra":   "default"       // fall through, see Rule 5
 }
 ```
 
-**Request**:
+## Rules
+
+### Rule 0 — post-expiry content lock (runs first)
+
+Prevents an expired member from receiving content added after their subscription ended.
 
 ```
-userId: "user123"
-programId: "sampleprogram"
-combo: "samplebundle,thelibrary,membership"
+IF an ancestor is expired with a finite date (the "access ceiling")
+AND the link carries addedAt
+AND addedAt is after the ceiling
+THEN deny (Unavailable)
+ELSE continue
 ```
 
-**Validation**:
+- The ceiling is the expired parent's **resolved** expiry date and cascades to every descendant, even through lifetime bundles.
+- Missing `addedAt` means legacy content and is allowed through to the later checks.
+- Same-day additions are **not** blocked (day granularity).
+- Only a finite date can be a ceiling; `Lifetime Access`, `same` and `default` never create one.
 
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. **Pending checks**:
-   - `thelibrary` is pending in `membership.programs[]`
-   - `customExpiryDates["thelibrary"]` exists ✓ (combo unlocked, continue)
-   - `samplebundle` has `availability: "Available"` ✓ (no check needed)
-4. **Target program pending check**:
-   - `sampleprogram` has `availability: "Pending"`
-   - `customExpiryDates["sampleprogram"]` = `"2024-09-10"`
-   - Date is expired ❌
-5. **Result**: ❌ Access denied (program activation expired)
+Example: a membership expired on 2026-01-15 links `oldcourse` (no `addedAt`, legacy → continues), `new-course` (`addedAt: 2026-03-01` → blocked) and `bundle` (`same`, no `addedAt` → continues, and its children are checked against the same ceiling).
 
----
+### Rule 1 — ownership
 
-### Example 4: Nested "same" Expiry Chain
+- **Standalone:** the member must hold `programs[programId]` with a valid expiry.
+- **Combo hierarchy:** the member must hold the **top-level parent** (the last id in the combo chain).
 
-**Structure**:
+In the client engine an expired direct grant is not removed: its content is still listed, marked expired and rendered locked. This is what lets Rule 0 hand out pre-expiry content.
 
-```
-Premium Membership (user owns, expires 2025-12-31)
-  └── The Library (available, expiryDate: "same")
-        └── Legacy Bundle (available, expiryDate: "same")
-              └── Old Program (target, expiryDate: "same")
-```
+### Rule 2 — structure
 
-**Request**:
+The requested program must be exactly where the combo chain says:
 
-```
-userId: "user123"
-programId: "old-program"
-combo: "legacy-bundle,thelibrary,premium-membership"
-```
+1. The target must be in the **first** combo's `programs` (the immediate parent).
+2. Each combo must be in its parent's `programs`.
+3. The chain runs from immediate parent up to the top parent.
 
-**Validation**:
+A target that exists elsewhere in the hierarchy but not in the named immediate parent is denied. The API answered these with `403`; the client engine builds the chain itself (`isIncludedOnCombo`) so it cannot produce an invalid one.
 
-1. User owns `premium-membership` ✓
-2. Structure validation ✓
-3. No pending checks needed ✓
-4. **Expiry resolution for "old-program"**:
-   - `old-program` has `"same"` → check parent
-   - `legacy-bundle` has `"same"` → check parent
-   - `thelibrary` has `"same"` → check parent
-   - User's `premium-membership` expires `"2025-12-31"` ✓
-   - Final resolved date: `"2025-12-31"` (not expired) ✓
-5. **Result**: ✅ Access granted
+### Rule 3 — pending status
 
----
+Checked after Rule 0 and before expiry.
 
-### Example 5: Multiple Pending Levels
+**Nested combos:** walking from the top parent down, each child combo's availability is read **from its parent's link**, not from the combo's own document. A `Pending` link needs `customExpiryDates[childId]` to exist and be valid; otherwise the whole subtree is locked.
 
-**Structure**:
+**Target program:** if the target's link is `Pending`, `customExpiryDates[programId]` must exist and be valid. When it does, the custom entry decides access and ordinary expiry resolution is skipped.
 
-```
-Membership (user owns, expires 2025-12-31)
-  └── Library (pending, expiryDate: "same")
-        └── Bonus Bundle (pending, expiryDate: "same")
-              └── Special Video (target, available, expiryDate: "Lifetime Access")
-```
+Without an entry, a pending target resolves to `Unavailable` and expired.
 
-**Request**:
+### Rule 4 — expiry resolution
 
-```
-userId: "user123"
-programId: "special-video"
-combo: "bonus-bundle,thelibrary,membership"
-```
+Only runs for content that is not pending.
 
-#### Scenario A: Only Library Activated
+- **Lifetime Access** — always valid.
+- **Explicit date** — valid through the end of that day.
+- **`"default"`** — never a date by itself; defer to the next level down. On a combo link that is the program document's own `expiryDate`. If nothing resolves, the content is treated as expired rather than granted.
+- **`"same"`** — resolve upward: parent link → grandparent link → … → the member's own grant on the top parent. A `default` met on the way resolves against that program's document; an explicit date or Lifetime Access stops the walk.
 
-**User Data**:
+### Rule 5 — `customExpiryDates`
+
+Entries activate pending content and can override an expiry. They accept any expiry type. `"default"` inside `customExpiryDates` resolves to the **combo link's** expiry first, and only reaches the program document when the link is also `"default"`:
+
+| `customExpiryDates[id]`  | Link `expiryDate` | Resolves to                         |
+| ------------------------ | ----------------- | ----------------------------------- |
+| concrete date / Lifetime | anything          | the custom value                    |
+| `"default"`              | concrete date     | the link's date                     |
+| `"default"`              | `"default"`       | the program document's `expiryDate` |
+| absent, link is Pending  | anything          | denied                              |
+
+This is the behaviour `isExpiryValid` implements and `tests/programProcessing/expiry.test.ts` pins.
+
+## Worked examples
+
+### Standalone
+
+`programs["course"] = { expiryDate: "2027-12-31" }` → owned, not expired → **granted**.
+
+### Single-level bundle
 
 ```
-customExpiryDates: { "thelibrary": "2025-11-15" }
+bundle (owned, expires 2027-12-31)
+  └── course (link: same)
 ```
 
-**Validation**:
+Owned, structure valid, nothing pending, `same` → 2027-12-31 → **granted**.
 
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. **Pending check - Level 1**:
-   - Check `membership.programs[]` for `thelibrary`
-   - `thelibrary` is pending
-   - `customExpiryDates["thelibrary"]` = `"2025-11-15"` ✓
-4. **Pending check - Level 2**:
-   - Check `thelibrary.programs[]` for `bonus-bundle`
-   - `bonus-bundle` is pending
-   - `customExpiryDates["bonus-bundle"]` → **Not found** ❌
-5. **Result**: ❌ Access denied (bonus bundle locked)
-
-#### Scenario B: Both Activated
-
-**User Data**:
+### Multi-level with a pending parent
 
 ```
-customExpiryDates: {
-  "thelibrary": "2025-11-15",
-  "bonus-bundle": "2025-10-20"
-}
+membership (owned, expires 2027-12-31)
+  └── library (link: Pending, same)
+        └── bundle (link: Available, same)
+              └── course (link: Lifetime Access)
 ```
 
-**Validation**:
+- No `customExpiryDates["library"]` → library locked → **denied** for `course`.
+- `customExpiryDates["library"] = "2027-06-30"` → library open; `course` is not pending; Lifetime → **granted**.
+- Same, but the target itself is pending with an expired custom date → **denied**.
 
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. **Pending check - Level 1**: Library passed ✓
-4. **Pending check - Level 2**: Bonus bundle passed ✓
-5. Target `special-video` is available ✓
-6. Expiry: `"Lifetime Access"` ✓
-7. **Result**: ✅ Access granted
-
----
-
-### Example 6: Pending Target with Available Parents
-
-**Structure**:
+### Nested `same` chain
 
 ```
-Membership (user owns, expires 2025-12-31)
-  └── Standard Bundle (available, expiryDate: "same")
-        └── Early Access Video (target, pending, expiryDate: "2025-11-01")
+membership (owned, 2027-12-31)
+  └── library (same)
+        └── legacy-bundle (same)
+              └── old-program (same)
 ```
 
-**Request**:
+`old-program` → `legacy-bundle` → `library` → membership's own grant → 2027-12-31 → **granted**.
+
+### Post-expiry lock
 
 ```
-userId: "user123"
-programId: "early-access-video"
-combo: "standard-bundle,membership"
+bundle (owned, expired 2026-01-01)
+  ├── kept   (Lifetime Access, addedAt 2025-10-01)  → granted (before the ceiling)
+  └── locked (Lifetime Access, addedAt 2026-02-01)  → denied  (after the ceiling)
 ```
 
-#### Without Custom Activation
+### Retired parent
 
-**User Data**:
+A membership whose catalog entry is `Unavailable` disappears from the grid, but a member who holds it still sees the programs it grants, with the membership's expiry state applied.
 
-```
-customExpiryDates: {}
-```
+## Decision matrix
 
-**Validation**:
+| Condition                                                 | Result   |
+| --------------------------------------------------------- | -------- |
+| Content added after an expired ancestor's ceiling         | Deny     |
+| Member does not own the top parent                        | Deny     |
+| Target not in the named immediate parent, or chain broken | Deny     |
+| Parent combo pending, no or expired custom date           | Deny     |
+| Parent combo pending, valid custom date                   | Continue |
+| Target pending, no or expired custom date                 | Deny     |
+| Target pending, valid custom date                         | Grant    |
+| Target available, resolved expiry in the past             | Deny     |
+| Target available, resolved expiry valid                   | Grant    |
 
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. No parent combos are pending ✓
-4. **Target program check**:
-   - `early-access-video` has `availability: "Pending"`
-   - `customExpiryDates["early-access-video"]` → **Not found** ❌
-5. **Result**: ❌ Access denied
+## Known limits
 
-#### With Custom Activation
-
-**User Data**:
-
-```
-customExpiryDates: { "early-access-video": "2025-10-15" }
-```
-
-**Validation**:
-
-1. User owns `membership` ✓
-2. Structure validation ✓
-3. No parent combos pending ✓
-4. **Target program check**:
-   - `early-access-video` is pending
-   - `customExpiryDates["early-access-video"]` = `"2025-10-15"` ✓
-   - Date is valid ✓
-5. **Result**: ✅ Access granted (expiry validation skipped due to pending)
-
----
-
-## Validation Process Flow
-
-The system follows this exact sequence when validating access:
-
-### Step 1: Ownership Check
-
-- **Non-combo**: Does `user.programs[programId]` exist and is expiry valid?
-- **Combo**: Does `user.programs[topParentId]` exist and is expiry valid?
-- **Fail** → Return 402 Access Denied
-
-### Step 2: Structural Validation
-
-_Note_: References to `*.programs[]` in this section refer to the content hierarchy arrays defined on program documents (`allPrograms`), not the user's `user.programs` record.
-
-- **Check level 0 (immediate parent) FIRST**:
-  - Program MUST exist in `comboPrograms[0].programs[]`
-  - If not found → Return 403 Forbidden
-- **Validate complete hierarchy chain**:
-  - Loop from level 0 to second-to-last level
-  - For each level: Verify child combo exists in parent's `programs` array
-  - This ensures the exact path specified is valid
-- **Fail** → Return 403 Forbidden
-  - If Program not found in immediate parent (level 0)
-  - If any child combo missing from its parent's programs array
-
-### Step 3: Pending Validation - Parent Combos
-
-- Loop from top parent down to immediate parent
-- For each level, find child combo in parent's `programs` array
-- If child combo has `availability: "Pending"`:
-  - Check `customExpiryDates[childComboId]` exists?
-  - **Fail if missing** → Return 402 Access Denied (combo locked)
-  - **Pass if exists** → Continue to next level (expiry checked on actual content, not combo)
-- Continue to next level if passed
-
-### Step 4: Pending Validation - Target Program
-
-- If target program has `availability: "Pending"`:
-  - Check `customExpiryDates[programId]` exists?
-  - Check custom date is not expired?
-  - **Fail** → Return 402 Access Denied
-  - **Pass** → Skip to Step 6 (pending bypasses expiry)
-
-### Step 5: Expiry Date Resolution
-
-- Only runs if target is NOT pending
-- Resolve based on expiry type:
-  - `"Lifetime Access"` → Always valid
-  - `YYYY-MM-DD` → Check not expired
-  - `"default"` → Fetch program default, check not expired
-  - `"same"` → Recursively resolve up parent chain
-- **Fail** → Return 402 Access Denied
-
-### Step 6: Return Program Data
-
-- Fetch program videos
-- Fetch user's notes and module completion status
-- Return 200 OK with data
-
----
-
-## Key Behavioral Rules
-
-### 1. Combo Pending Requires Valid Custom Date
-
-For pending combos, the system requires a **present and valid (non-expired)** custom date. If missing or expired, access is denied for the entire subtree.
-
-**Why**: Parent availability gates all children. A parent marked pending without a valid activation must block nested content. Parent expiry state cascades and influences child inheritance (e.g., `same`).
-
-### 2. Pending Determines Access Via Custom Date
-
-If target content is pending, its custom date controls access. A valid custom date grants access; an expired or missing one denies access. Non-pending items follow standard expiry resolution.
-
-### 3. Parent Locks Cascade to All Children
-
-If any parent combo in the hierarchy is pending without a custom date entry, **all nested content is inaccessible**, regardless of:
-
-- The target program's own availability
-- The target program's expiry date
-- Custom dates for the target program
-
-**Why**: Parent-level control must override child-level access.
-
-### 4. Nested Combo Availability is Checked in Parent Context
-
-When checking if a nested combo is pending, the system looks at the combo's entry **within its parent's programs array**, not the combo's own document.
-
-**Why**: A bundle might be generally available, but a parent can mark it as pending for specific access control.
-
-### 5. "same" Expiry Resolves Only When Needed
-
-The "same" inheritance chain is only resolved during expiry validation (Step 5). If pending status blocks access earlier, the chain is never evaluated.
-
-**Why**: Performance optimization - avoid unnecessary recursive checks.
-
-### 6. Custom Dates Can Use Any Expiry Type
-
-Entries in `customExpiryDates` are not limited to explicit dates. They can be:
-
-- `"2025-10-15"` - Explicit date
-- `"Lifetime Access"` - Never expires
-- `"same"` - Inherit from parent (resolved during expiry validation)
-- `"default"` - Use program's default expiry
-
-**Why**: Maximum flexibility for special cases and administrative overrides.
-
----
-
-## Decision Matrix
-
-| Condition                                     | Result                    |
-| --------------------------------------------- | ------------------------- |
-| User doesn't own parent                       | ❌ Deny (402)             |
-| Target not in hierarchy                       | ❌ Deny (403)             |
-| Parent combo pending, no/expired custom date  | ❌ Deny (402)             |
-| Parent combo pending, valid custom date       | ✅ Continue to next check |
-| Target program pending, no custom date        | ❌ Deny (402)             |
-| Target program pending, expired custom date   | ❌ Deny (402)             |
-| Target program pending, valid custom date     | ✅ Grant                  |
-| Target program available, expired expiry date | ❌ Deny (402)             |
-| Target program available, valid expiry date   | ✅ Grant                  |
-
----
-
-## Testing Validation
-
-To verify the system works correctly, test these scenarios:
-
-### Essential Test Cases
-
-1. **Non-combo program** - Basic ownership and expiry validation
-2. **Single-level combo** - Parent-child relationship
-3. **Pending parent, no custom** - Should deny access
-4. **Pending parent, valid custom** - Should grant access
-5. **Pending parent, expired custom** - Should deny access
-6. **Multiple pending levels, partial custom** - Should deny if any missing
-7. **Nested "same" chain** - Should resolve to top parent
-8. **Mix of pending and expiry** - Pending should take priority
-
----
-
-## Summary
-
-**Access is granted when ALL of the following are true**:
-
-1. ✅ User owns the top-level parent program
-2. ✅ Target program exists in valid hierarchy structure
-3. ✅ All pending parent combos have valid custom dates
-4. ✅ Target program either:
-   - Has valid custom date (if pending), OR
-   - Has non-expired expiry date (if available)
-
-**Access is denied if ANY of the following are true**:
-
-1. ❌ User doesn't own parent program
-2. ❌ Hierarchy structure is broken
-3. ❌ Any parent combo is pending without valid custom date
-4. ❌ Target is pending without valid custom date
-5. ❌ Resolved expiry date is expired
-
----
-
-**Document Version**: 3.0  
-**Last Updated**: January 25, 2026  
-**Status**: ✅ Implemented and Working
+- The listing engine caps nesting at ten levels of combos; deeper links are silently ignored.
+- `processUserProgramsForDisplay` (the Profile page tree) has no cycle guard, so a catalog where two bundles contain each other must never be authored. The demo seed is checked for this.

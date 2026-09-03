@@ -1,46 +1,22 @@
+/* One column per tiered membership: the card sits on row 1 and its "now playing" strip on
+   row 2 of the same column. Laid out from `--tier-count` (set by the component), so no
+   membership id is ever named here. */
 .mainGrid {
   composes: g-grid-centered from global;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--tier-count, 3), 1fr);
+  grid-template-rows: auto 1fr;
+  grid-auto-flow: column;
   grid-gap: 1rem;
-  grid-template-areas:
-    "tier3 tier2 tier1"
-    "nowPlaying-tier3 nowPlaying-tier2 nowPlaying-tier1";
 
   > a {
     max-height: fit-content;
   }
 
-  .tier3 {
-    grid-area: tier3;
-  }
-
-  .tier2 {
-    grid-area: tier2;
-  }
-
-  .tier1 {
-    grid-area: tier1;
-  }
-
-  .nowPlaying-tier3 {
-    grid-area: nowPlaying-tier3;
-  }
-
-  .nowPlaying-tier2 {
-    grid-area: nowPlaying-tier2;
-  }
-
-  .nowPlaying-tier1 {
-    grid-area: nowPlaying-tier1;
-  }
-
   @media (max-width: 1000px) {
     align-items: initial;
+    grid-auto-flow: row;
     grid-template-columns: repeat(2, 1fr);
-    grid-template-areas:
-      "tier3 nowPlaying-tier3"
-      "tier2 nowPlaying-tier2"
-      "tier1 nowPlaying-tier1";
+    grid-template-rows: none;
   }
 }
 

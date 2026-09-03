@@ -9,6 +9,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import DemoHome from "./components/DemoHome";
 import AppErrorBoundary from "./components/ErrorBoundary";
 //Components used in the initial render
 import Footer from "./components/Footer";
@@ -19,7 +20,6 @@ import ProtectedLayout from "./components/ProtectedLayout";
 import ChatBubble from "./components/Reused/ChatBubble";
 import ToastComponent from "./components/Reused/ToastComponent";
 import ScrollToTop from "./components/UserPrograms/helpers/ScrollToTop";
-import WelcomePage from "./components/WelcomePage";
 //Heavy components, not used in the initial render
 const Contact = lazy(() => import("./components/Contact"));
 const UserPrograms = lazy(() => import("./components/UserPrograms"));
@@ -28,6 +28,8 @@ const UserProfile = lazy(() => import("./components/UserProfile"));
 const Shop = lazy(() => import("./components/Shop"));
 const ProgramWelcome = lazy(() => import("./components/ProgramWelcome"));
 const NotFound = lazy(() => import("./components/NotFound"));
+const WelcomePage = lazy(() => import("./components/WelcomePage"));
+const About = lazy(() => import("./components/About"));
 
 const domain = import.meta.env.VITE_AUTH0_DOMAIN ?? "";
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID ?? "";
@@ -79,7 +81,8 @@ const router = createBrowserRouter(
         </AppErrorBoundary>
       }
     >
-      <Route index element={<WelcomePage />} />
+      <Route index element={<DemoHome />} />
+      <Route path="memberships" element={<WelcomePage />} />
       <Route element={<ProtectedLayout />}>
         <Route path="myprograms" element={<UserPrograms />} />
         <Route path="program/:_id" element={<ProgramWelcome />} />
@@ -90,6 +93,7 @@ const router = createBrowserRouter(
       <Route path="shop" element={<Shop />} />
       <Route path="userprofile" element={<UserProfile />} />
       <Route path="contact" element={<Contact />} />
+      <Route path="about" element={<About />} />
       <Route path="notauthorized" element={<NotAuthorized />} />
       <Route path="*" element={<NotFound />} />
     </Route>,

@@ -1,5 +1,6 @@
 import { HashLink } from "react-router-hash-link";
 
+import { site } from "@/config/site";
 import { ContactPageInfo } from "@/interfaces";
 import { cssVars } from "@/utilities/cssVars";
 import { CONTACT_INFORMATION } from "@/utilities/data";
@@ -8,7 +9,7 @@ import { pressable } from "@/utilities/pressable";
 import styles from "./index.module.css";
 
 const sendEmail = (contactInfo: string) => {
-  const body = encodeURIComponent("Hi team,\n\nI have a question about...");
+  const body = encodeURIComponent(`Hi ${site.author},\n\nI have a question about ${site.name}...`);
   const mailToLink = `mailto:${contactInfo}?subject=[email from website]&body=${body}`;
   // Create a hidden <a> element
   const link = document.createElement("a");
@@ -45,7 +46,7 @@ const Contact = () => {
 
   return (
     <section className={styles.container}>
-      <h2>Message or send us an email with these links:</h2>
+      <h2>Reach me through these links:</h2>
       <div className={styles.contactDiv}>
         {CONTACT_INFORMATION.map((contact) => (
           <div
@@ -66,7 +67,7 @@ const Contact = () => {
         ))}
       </div>
       <h4>
-        Follow us on social media for updates, and more through the icons down{" "}
+        More links live in the footer, down{" "}
         <HashLink className={styles.bold} smooth to="#social-media" onClick={handleHashLinkClick}>
           here!
         </HashLink>

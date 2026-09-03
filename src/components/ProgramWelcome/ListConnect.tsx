@@ -1,5 +1,6 @@
 import { toast } from "react-toastify";
 
+import { site } from "@/config/site";
 import { BufferPageProgramInfo, Program } from "@/interfaces";
 
 import { Button } from "../Reused/atoms";
@@ -38,7 +39,7 @@ const handleLinkClick = (link: string) => {
     // Only claim success once the write actually resolves - clipboard access is
     // denied outside secure contexts and when the user withholds permission.
     navigator.clipboard.writeText(textToCopy).then(
-      () => toast.success("Accounts copied to clipboard!"),
+      () => toast.success("Handle copied to clipboard!"),
       () => toast.error("Could not copy to clipboard."),
     );
   } else {
@@ -62,8 +63,8 @@ const ListConnect = ({ program }: { program: Program & BufferPageProgramInfo }) 
         <p>
           {" "}
           If you have any questions or need support, send an email to{" "}
-          <ClickableText link="mailto:contact@example.com" onClick={handleLinkClick}>
-            contact@example.com
+          <ClickableText link={`mailto:${site.contactEmail}`} onClick={handleLinkClick}>
+            {site.contactEmail}
           </ClickableText>
           .
         </p>
@@ -72,10 +73,10 @@ const ListConnect = ({ program }: { program: Program & BufferPageProgramInfo }) 
         Stay in touch
         <p>
           Share the {program.imInImgSrc ? "I'm in" : ""} graphic. You can tag{" "}
-          <ClickableText link="copy:@example" onClick={handleLinkClick}>
-            @example
-          </ClickableText>
-          .
+          <ClickableText link={`copy:${site.social.handle}`} onClick={handleLinkClick}>
+            {site.social.handle}
+          </ClickableText>{" "}
+          or simply follow along and stay connected!
         </p>
       </li>
     </ol>

@@ -17,7 +17,8 @@
     width: 100%;
     height: 100%;
     z-index: -1;
-    background-image: url("https://res.cloudinary.com/demo/image/upload/t_landingPage/portal/hero-desktop");
+    background-color: #111;
+    background-image: var(--hero-desktop);
     background-repeat: no-repeat;
     background-position: center;
     background-size: cover;
@@ -30,14 +31,14 @@
           rgba(0, 0, 0, 0.5) 40vh,
           rgba(0, 0, 0, 1) 80vh
         ),
-        url("https://res.cloudinary.com/demo/image/upload/t_landingPageMobile/portal/hero-tablet");
+        var(--hero-tablet);
       background-position: top;
       background-size: contain;
       background-blend-mode: overlay;
     }
 
     @media (max-width: 675px) {
-      background-image: url("https://res.cloudinary.com/demo/image/upload/t_homebanners/portal/hero-mobile");
+      background-image: var(--hero-mobile);
       background-size: cover;
     }
   }

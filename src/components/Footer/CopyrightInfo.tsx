@@ -1,19 +1,29 @@
 import { Link } from "react-router-dom";
 
+import { site } from "@/config/site";
+
 import styles from "./CopyrightInfo.module.css";
 
 const CopyrightInfo = () => {
   return (
     <div className={styles.container}>
-      <span> © 2025 Program Portal - All Rights Reserved</span>
+      <span>
+        {" "}
+        © {new Date().getFullYear()} {site.author}
+      </span>
       <span style={{ marginLeft: "0" }}>|</span>
-      <Link to="/privacypolicy" className={styles.styledLink}>
-        <span>Privacy Policy</span>
+      <Link to="/about" className={styles.styledLink}>
+        <span>About this demo</span>
       </Link>
       <span>|</span>
-      <Link to="/terms" className={styles.styledLink}>
-        <span>Terms and Conditions</span>
-      </Link>
+      <a
+        href={`${site.social.repo}/blob/main/LICENSE`}
+        target="_blank"
+        rel="noreferrer"
+        className={styles.styledLink}
+      >
+        <span>MIT License</span>
+      </a>
     </div>
   );
 };

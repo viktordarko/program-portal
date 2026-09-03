@@ -1,10 +1,12 @@
 import { Cloudinary, CloudinaryImage, Transformation } from "@cloudinary/url-gen";
 import { name } from "@cloudinary/url-gen/actions/namedTransformation";
 
+import { CLOUD_NAME } from "@/config/cloudinary";
+
 export const createCloudinaryImage = (imgSrc: string): CloudinaryImage => {
   const cld = new Cloudinary({
     cloud: {
-      cloudName: "demo",
+      cloudName: CLOUD_NAME,
     },
   });
 

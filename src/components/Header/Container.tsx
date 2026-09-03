@@ -1,5 +1,7 @@
 import { HashLink } from "react-router-hash-link";
 
+import { asset } from "@/config/cloudinary";
+import { site } from "@/config/site";
 import { HeaderMenuProps } from "@/interfaces";
 
 import styles from "./Container.module.css";
@@ -14,10 +16,7 @@ const Container = ({ handleMenuClick, iconRef, isVisible, isMobile }: HeaderMenu
         <MobileMenuIcon handleMenuClick={handleMenuClick} iconRef={iconRef} isVisible={isVisible} />
       )}
       <HashLink smooth to="/#top">
-        <img
-          src="https://res.cloudinary.com/demo/image/upload/t_smallLogo/f_webp/portal/logo-square-white"
-          alt="Program Portal logo"
-        />
+        <img src={asset(site.assets.logoSquare, "smallLogo")} alt={`${site.name} logo`} />
       </HashLink>
       {!isMobile && <Sections />}
       <LogInSection />

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
+import { ACCESS_GATE } from "@/config/accessGate";
 import { useAuth } from "@/context/useAuth";
 import { useUserQuery } from "@/context/useUserQuery";
 import { cssVars } from "@/utilities/cssVars";
-import { selectedProgram } from "@/utilities/programdata";
 
 import NotAuthorized from "../NotAuthorized";
 import Loader from "../Reused/Loader";
@@ -25,7 +25,7 @@ const WelcomePage = () => {
   const hasInitialized = useRef(false);
 
   const isLoading = auth0Loading || userLoading;
-  const { requirement, images, gradientColor } = selectedProgram;
+  const { requirement, images, gradientColor } = ACCESS_GATE;
   const isAuthorized = user?.userLevel.isAuthorized;
 
   useEffect(() => {
