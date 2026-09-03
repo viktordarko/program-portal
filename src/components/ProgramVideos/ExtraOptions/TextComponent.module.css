@@ -1,0 +1,11 @@
+.container {
+  composes: g-flex-column-centered from global;
+  width: 95%;
+  font-size: 0.7rem;
+  padding-bottom: 2em;
+}
+
+.title {
+  margin: 1em 0;
+  text-align: center;
+}

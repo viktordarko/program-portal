@@ -1,0 +1,10 @@
+.container {
+  composes: nestedPrograms from "./ProgramItem.module.css";
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  margin: 0.5em;
+  border: 1px dotted var(--valid-program);
+  justify-self: center;
+  padding: 0.5em;
+}

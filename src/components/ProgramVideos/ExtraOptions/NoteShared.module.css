@@ -1,0 +1,124 @@
+.headerRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row;
+  gap: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.styledSpan {
+  color: var(--theme-text);
+  background-color: var(--theme-surface-overlay);
+  font-weight: bold;
+  width: fit-content;
+  border-radius: 3%;
+  padding: 0.2em 0.5em;
+}
+
+.timeSpan {
+  composes: styledSpan;
+  cursor: pointer;
+  transition: all 0.25s;
+
+  &:hover {
+    border-radius: 25px;
+    background-color: var(--theme-surface-elevated);
+  }
+}
+
+.headerButtonsDiv {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--theme-text);
+  cursor: pointer;
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+.actionButtonsDiv {
+  display: flex;
+  flex-direction: row;
+  width: 50%;
+  justify-content: space-around;
+  margin-top: 0.2em;
+
+  @media (max-width: 700px) {
+    width: 90%;
+  }
+}
+
+.charCounter {
+  font-weight: bold;
+}
+
+.newButton {
+  --b: 1.5px;
+  --s: 0.2em;
+  --color: var(--theme-text);
+  padding: calc(0.3em + var(--s)) calc(0.5em + var(--s));
+  color: var(--color);
+  --_p: var(--s);
+  background: conic-gradient(from 90deg at var(--b) var(--b), #0000 90deg, var(--color) 0) var(--_p)
+    var(--_p) / calc(100% - var(--b) - 2 * var(--_p)) calc(100% - var(--b) - 2 * var(--_p));
+  transition:
+    0.3s linear,
+    color 0s,
+    background-color 0s;
+  outline: var(--b) solid #0000;
+  outline-offset: 0.6em;
+  font-size: 1em;
+  border: 0;
+  width: fit-content;
+  margin: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.newButton:hover,
+.newButton:focus-visible {
+  --_p: 0px;
+  outline-color: var(--color);
+  outline-offset: 0.05em;
+}
+
+.newButton:active {
+  color: var(--color);
+}
+
+.newButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .headerRow {
+    flex-direction: row;
+    align-items: center;
+  }
+}

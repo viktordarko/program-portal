@@ -1,0 +1,25 @@
+.createNewNote {
+  width: 80%;
+  margin: 0 auto 1em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-direction: row;
+  cursor: pointer;
+  padding: 0.5em 1em;
+  color: var(--theme-text);
+  text-shadow: var(--theme-text-shadow);
+  box-shadow:
+    0 2px 4px var(--theme-shadow),
+    0 7px 13px -3px rgba(0, 0, 0, 0.3),
+    0 -3px 0 inset rgba(0, 0, 0, 0.2);
+
+  &.creating {
+    flex-direction: column;
+    cursor: default;
+  }
+
+  ::placeholder {
+    color: var(--theme-text-muted, gray);
+  }
+}

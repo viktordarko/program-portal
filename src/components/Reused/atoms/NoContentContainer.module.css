@@ -1,0 +1,16 @@
+.container {
+  composes: g-flex-column-centered from global;
+  background-color: rgba(0, 0, 0, 0.5);
+  border-radius: 1rem;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  text-align: center;
+  line-height: 1.4;
+  max-width: 90%;
+  padding: 5% 2%;
+  margin: auto;
+
+  p {
+    margin-bottom: 1.5rem;
+  }
+}

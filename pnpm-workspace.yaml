@@ -1,0 +1,4 @@
+# Single-package repo; this file only carries pnpm settings.
+# browser-tabs-lock (an @auth0/auth0-react transitive dependency) runs a postinstall script.
+allowBuilds:
+  browser-tabs-lock: true

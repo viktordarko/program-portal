@@ -1,0 +1,17 @@
+.optionsDiv {
+  composes: g-flex-column-centered from global;
+  grid-area: options;
+  justify-self: center;
+  width: 100%;
+  max-width: 80vw;
+
+  @media (max-width: 700px) {
+    max-width: 95vw;
+  }
+}
+
+.wrapper {
+  composes: g-flex-column-centered from global;
+  width: 100%;
+  background-color: var(--theme-surface-elevated, rgba(255, 255, 255, 0.2));
+}

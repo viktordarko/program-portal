@@ -1,0 +1,45 @@
+.buttonsDiv {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.programsButton {
+  margin: 0.5em 1em;
+  width: 45%;
+  text-shadow: var(--theme-text-shadow, 0 0 20px rgba(255, 255, 255, 0.6));
+
+  &.selected {
+    opacity: 0.2;
+    font-weight: bold;
+  }
+
+  @media (max-width: 700px) {
+    max-width: 100%;
+  }
+}
+
+.videosTitlesContainer {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.videoOptionRow {
+  cursor: pointer;
+  padding: 0.3em 2em 0.3em 0;
+
+  &.selected {
+    opacity: 0.2;
+    font-weight: bold;
+  }
+}
+
+.smallIcon {
+  font-size: 0.8em;
+  margin-right: 0.5em;
+  margin-bottom: 0.1em;
+}

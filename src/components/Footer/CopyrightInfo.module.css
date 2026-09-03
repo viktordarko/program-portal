@@ -1,0 +1,27 @@
+.container {
+  max-width: 80%;
+  margin: 0.4rem auto;
+  text-align: center;
+  line-height: 1.4;
+
+  span {
+    margin: 1rem;
+  }
+
+  span:first-child {
+    margin-left: 0;
+  }
+}
+
+.styledLink {
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    opacity: 0.7;
+  }
+
+  span {
+    margin: 0;
+  }
+}

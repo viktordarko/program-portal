@@ -1,0 +1,13 @@
+.menuIcon {
+  line-height: inherit;
+  transition: transform 0.3s ease;
+  font-size: small;
+
+  &.isOpen {
+    transform: rotate(180deg);
+  }
+
+  svg {
+    font-size: var(--font-size-icons);
+  }
+}

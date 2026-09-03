@@ -1,0 +1,18 @@
+.textContainer {
+  max-height: 60vh;
+  /* similar to ~30 rows */
+  overflow-y: auto;
+  padding-right: 1em;
+  line-height: 1.5em;
+  font-size: 1rem;
+}
+
+.subtitle {
+  font-weight: bold;
+  font-size: 1.1rem;
+  margin: 1em 0 0.5em 0;
+}
+
+.paragraph {
+  font-size: 1rem;
+}

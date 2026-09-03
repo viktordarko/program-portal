@@ -1,0 +1,48 @@
+.allModulesDiv {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 auto;
+  background-color: var(--theme-surface-elevated, rgba(255, 255, 255, 0.2));
+  border: 1px solid var(--theme-border);
+}
+
+.moduleDiv {
+  composes: g-flex-row-centered from global;
+  justify-content: space-between;
+  text-align: center;
+  min-width: 10em;
+  width: 90%;
+  margin: 0 auto 0.5em;
+  cursor: pointer;
+  padding-top: 0.5em;
+
+  &:not(:first-child) {
+    border-top: 1px solid var(--theme-border);
+  }
+
+  &.selected {
+    opacity: 0.4;
+    font-size: 1.05em;
+  }
+}
+
+.chevrons {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.checkbox {
+  width: 1.3em;
+  height: 1.3em;
+  flex-shrink: 0;
+  padding: 0.2em;
+  cursor: pointer;
+
+  &.pending {
+    cursor: not-allowed;
+    touch-action: none;
+  }
+}

@@ -1,0 +1,26 @@
+.overlay {
+  composes: g-flex-column-centered from global;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 10;
+}
+
+.dialog {
+  composes: g-flex-column-centered from global;
+  position: fixed;
+  width: 100%;
+  height: fill-available;
+  height: -webkit-fill-available;
+  height: -moz-available;
+  max-height: 99dvh;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 2em 0 0;
+  border: none;
+
+  > img {
+    margin-top: 1%;
+    width: 6em;
+  }
+}

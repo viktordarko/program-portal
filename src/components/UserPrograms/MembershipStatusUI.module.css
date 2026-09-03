@@ -1,0 +1,66 @@
+.statusContainer {
+  display: flex;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.statusCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 2px solid var(--membership-color);
+  border-radius: 5dvw;
+  backdrop-filter: blur(10px);
+  width: fit-content;
+  gap: 5rem;
+}
+
+.membershipName {
+  margin: 0;
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--membership-color);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.colorIndicator {
+  border-radius: 50%;
+  background-color: var(--membership-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: black;
+  font-size: 1.3em;
+  width: 1.6em;
+  height: 1.6em;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@media (max-width: 768px) {
+  .statusCard {
+    padding: 1rem;
+    width: unset;
+  }
+
+  .membershipName {
+    font-size: 1em;
+  }
+
+  .colorIndicator {
+    font-size: 0.8em;
+    width: 1.6em;
+    height: 1.6em;
+  }
+}

@@ -1,0 +1,7 @@
+.wrapper {
+  composes: g-flex-row-centered from global;
+  background:
+    linear-gradient(to bottom, var(--theme-bg), var(--theme-surface-overlay) 50%, var(--theme-bg)),
+    var(--background-image) no-repeat center/cover;
+  min-height: 50vh;
+}

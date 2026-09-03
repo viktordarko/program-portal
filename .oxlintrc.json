@@ -1,0 +1,101 @@
+{
+  "options": {
+    "maxWarnings": 0
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "warn",
+    "perf": "warn",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "plugins": ["eslint", "react", "import", "unicorn", "oxc", "typescript"],
+  "env": {
+    "browser": true,
+    "es2021": true
+  },
+  "rules": {
+    "eslint/max-lines-per-function": "off",
+    "eslint/no-magic-numbers": "off",
+    "eslint/no-ternary": "off",
+    "eslint/no-undef": "error",
+    "eslint/no-unused-vars": [
+      "error",
+      {
+        "varsIgnorePattern": "^React$",
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "eslint/sort-imports": "off",
+    "import/first": "error",
+    "import/max-dependencies": "off",
+    "import/no-default-export": "off",
+    "import/no-duplicates": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-named-as-default": "error",
+    "import/no-relative-parent-imports": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "*/css", "*/css/*"]
+      }
+    ],
+    "max-lines": "off",
+    "no-array-index-key": "off",
+    "no-inline-comments": "off",
+    "no-underscore-dangle": [
+      "error",
+      {
+        "allow": ["_id"]
+      }
+    ],
+    "oxc/no-optional-chaining": "off",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": [
+      "error",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "typescript/no-confusing-void-expression": [
+      "warn",
+      {
+        "ignoreArrowShorthand": true
+      }
+    ],
+    "typescript/prefer-nullish-coalescing": [
+      "warn",
+      {
+        "ignoreBooleanCoercion": true
+      }
+    ],
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/strict-boolean-expressions": "off",
+    "unicorn/consistent-function-scoping": "error",
+    "unicorn/filename-case": "off",
+    "unicorn/prefer-global-this": "off",
+    "unicorn/prefer-includes": "warn"
+  },
+  "ignorePatterns": [
+    "dist",
+    "public",
+    "backups",
+    "node_modules",
+    "Archive/**",
+    "**/*.mjs",
+    ".netlify/**"
+  ],
+  "overrides": [
+    {
+      "files": ["tests/**", "vitest.config.ts"],
+      "env": {
+        "node": true,
+        "browser": true
+      }
+    }
+  ]
+}

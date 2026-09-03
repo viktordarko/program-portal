@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+# A new push supersedes the run in flight for the same branch.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # One job, ordered fastest-to-fail. Every step also runs locally.
+  checks:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      # Advisory: formatting drift is worth surfacing, not worth failing a run over.
+      # `pnpm lint:fix` writes the fix.
+      - name: Format check
+        run: pnpm format:check
+        continue-on-error: true
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and invariant tests
+        run: pnpm test
+
+      # Not redundant with typecheck: this is what catches a broken vite config,
+      # an unresolvable import, or a chunking rule that no longer matches.
+      - name: Build
+        run: pnpm build

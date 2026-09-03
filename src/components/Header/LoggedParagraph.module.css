@@ -1,0 +1,10 @@
+.paragraphButton {
+  color: var(--color-text);
+  font-size: var(--font-size-base-button);
+  margin: 0;
+  text-align: center;
+
+  &:hover {
+    opacity: 0.5;
+  }
+}

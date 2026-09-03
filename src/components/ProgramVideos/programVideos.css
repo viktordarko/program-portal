@@ -1,0 +1,46 @@
+.programVideosContainer {
+  color: var(--theme-text);
+  background-color: var(--theme-bg);
+}
+
+.programVideosContainer[data-theme="dark"] {
+  --theme-bg: #1e1e1e;
+  --theme-surface-elevated: rgba(255, 255, 255, 0.12);
+  --theme-surface-overlay: rgba(0, 0, 0, 0.5);
+  --theme-text: #ffffff;
+  --theme-text-muted: rgba(255, 255, 255, 0.72);
+  --theme-border: #f6f3f0;
+  --theme-control-bg: #ffffff;
+  --theme-control-text: #000000;
+  --theme-shadow: rgba(0, 0, 0, 0.45);
+  --theme-text-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+
+  --color-text: var(--theme-text);
+  --color-secondary: var(--theme-border);
+  --font-size-icons: 2em;
+}
+
+.programVideosContainer[data-theme="light"] {
+  --theme-bg: #ffffff;
+  --theme-surface-elevated: rgba(0, 0, 0, 0.06);
+  --theme-surface-overlay: rgba(255, 255, 255, 0.7);
+  --theme-text: #000000;
+  --theme-text-muted: rgba(0, 0, 0, 0.6);
+  --theme-border: #1e1e1e;
+  --theme-control-bg: #000000;
+  --theme-control-text: #ffffff;
+  --theme-shadow: rgba(0, 0, 0, 0.12);
+  --theme-text-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
+
+  --color-text: var(--theme-text);
+  --color-secondary: var(--theme-border);
+  --font-size-icons: 2em;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 700px) {
+  .programVideosContainer {
+    --font-size-icons: 1.4em;
+    --font-size-base-button: 0.6em;
+  }
+}

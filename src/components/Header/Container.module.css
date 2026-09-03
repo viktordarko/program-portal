@@ -1,0 +1,11 @@
+.container {
+  composes: g-flex-row-centered from global;
+  width: 100%;
+  justify-content: space-between;
+
+  > a > img {
+    width: 1.5em;
+    height: 1.5em;
+    max-height: 100%;
+  }
+}

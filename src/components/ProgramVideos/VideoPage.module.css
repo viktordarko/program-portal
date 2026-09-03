@@ -1,0 +1,38 @@
+.container {
+  display: grid;
+  grid-template-columns: 4fr 1fr;
+  margin: auto;
+  padding: 2em 0.5em;
+  grid-template-areas:
+    "header header"
+    "video title"
+    "options title"
+    ". title";
+  grid-column-gap: 0.4em;
+  width: 100dvw;
+  backdrop-filter: blur(10px);
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "video"
+      "options";
+    margin: 0 auto auto;
+    padding: 2em 0;
+  }
+}
+
+.header {
+  grid-area: header;
+  width: 100%;
+  margin-bottom: 0.8em;
+  text-align: center;
+}
+
+.videoDiv {
+  grid-area: video;
+  position: relative;
+  width: 100%;
+  max-width: 100vw;
+}

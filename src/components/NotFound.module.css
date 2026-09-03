@@ -1,0 +1,11 @@
+.main {
+  composes: g-flex-column-centered from global;
+  align-items: initial;
+  text-align: center;
+  line-height: normal;
+  margin: 1em 0;
+
+  > h1 {
+    font-family: var(--font-secondary);
+  }
+}

@@ -1,0 +1,70 @@
+.mainGrid {
+  composes: g-grid-centered from global;
+  grid-template-columns: repeat(3, 1fr);
+  grid-gap: 1rem;
+  grid-template-areas:
+    "tier3 tier2 tier1"
+    "nowPlaying-tier3 nowPlaying-tier2 nowPlaying-tier1";
+
+  > a {
+    max-height: fit-content;
+  }
+
+  .tier3 {
+    grid-area: tier3;
+  }
+
+  .tier2 {
+    grid-area: tier2;
+  }
+
+  .tier1 {
+    grid-area: tier1;
+  }
+
+  .nowPlaying-tier3 {
+    grid-area: nowPlaying-tier3;
+  }
+
+  .nowPlaying-tier2 {
+    grid-area: nowPlaying-tier2;
+  }
+
+  .nowPlaying-tier1 {
+    grid-area: nowPlaying-tier1;
+  }
+
+  @media (max-width: 1000px) {
+    align-items: initial;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-areas:
+      "tier3 nowPlaying-tier3"
+      "tier2 nowPlaying-tier2"
+      "tier1 nowPlaying-tier1";
+  }
+}
+
+.nowPlaying {
+  place-self: stretch;
+}
+
+/* Independent memberships section */
+.independentGrid {
+  composes: g-grid-centered from global;
+  display: grid;
+  grid-auto-flow: row;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.subtitle {
+  border-top: 1px white dashed;
+  width: 100%;
+  padding-top: 2rem;
+  margin-top: 2rem;
+}

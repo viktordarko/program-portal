@@ -1,0 +1,19 @@
+.styledTextArea {
+  width: 100%;
+  padding: 0.5em;
+  cursor: default;
+  /*
+   * The global `input, textarea, select` reset paints text in `--color-text-secondary`
+   * (black) over a transparent background. MUI's styled inputs override that with their
+   * own class; `TextareaAutosize` is unstyled, so it kept the black — invisible on every
+   * dark surface this is used on. Take the themed tokens, falling back to the global ones
+   * outside a `[data-theme]` scope.
+   */
+  color: var(--theme-text, var(--color-text));
+  background-color: var(--theme-surface-elevated, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--theme-border, var(--color-text));
+}
+
+.styledTextArea::placeholder {
+  color: var(--theme-text-muted, rgba(255, 255, 255, 0.72));
+}

@@ -1,0 +1,18 @@
+.navHeader {
+  text-decoration: none;
+  margin: 0 2rem;
+  font-size: 0.7em;
+
+  &:hover {
+    opacity: 0.5;
+  }
+
+  &.active {
+    font-weight: bold;
+  }
+
+  &.mobile {
+    margin: 0.7em 0.8em;
+    padding: 0 1em;
+  }
+}

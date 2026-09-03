@@ -1,0 +1,15 @@
+.container {
+  composes: g-flex-column-centered from global;
+  align-items: start;
+
+  .responsive {
+    @media (max-width: 770px) {
+      flex-direction: column;
+    }
+  }
+}
+
+.label {
+  min-width: max-content;
+  margin: 0 0.5em;
+}

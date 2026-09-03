@@ -1,0 +1,88 @@
+.wrapper {
+  --valid-membership: #d0ba98;
+  --valid-program: #b8b6b0;
+
+  width: fill-available;
+  width: -webkit-fill-available;
+  width: -moz-available;
+  max-width: 100%;
+
+  composes: g-grid-centered from global;
+
+  grid-template-columns: 4fr 2fr;
+  grid-template-areas:
+    "programDetails includedProgramsToggle"
+    "nestedPrograms nestedPrograms";
+
+  @media (max-width: 440px) {
+    padding: 0 2%;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "programDetails"
+      "includedProgramsToggle"
+      "nestedPrograms";
+    border-bottom: 1px solid var(--valid-program);
+  }
+
+  .programDetails {
+    grid-area: programDetails;
+  }
+
+  .includedProgramsToggle {
+    grid-area: includedProgramsToggle;
+  }
+
+  .nestedPrograms {
+    grid-area: nestedPrograms;
+  }
+}
+
+.baseParagraph {
+  composes: programDetails;
+  composes: g-flex-row-centered from global;
+
+  justify-content: space-between;
+  width: fill-available;
+  width: -webkit-fill-available;
+  width: -moz-available;
+
+  max-width: 100%;
+  color: var(--valid-membership);
+  text-decoration: none;
+
+  &.expired {
+    color: var(--color-accent);
+    text-decoration: line-through;
+  }
+
+  &.lifetime {
+    color: var(--valid-program);
+  }
+
+  &.lifetimeChild {
+    color: var(--color-text-light);
+  }
+}
+
+.details {
+  color: inherit;
+  overflow-wrap: break-word;
+  text-align: end;
+  text-wrap: balance;
+
+  /* if pretty is supported apply if not balance */
+  @supports (text-wrap: pretty) {
+    text-wrap: pretty;
+  }
+
+  &.programName {
+    font-size: 1.1rem;
+    font-weight: bold;
+    font-family: var(--font-secondary);
+    text-align: initial;
+
+    @media (max-width: 700px) {
+      font-size: 1rem;
+    }
+  }
+}
