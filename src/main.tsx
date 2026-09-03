@@ -7,6 +7,8 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
+import MockUnavailable from "./components/MockUnavailable";
+import { IS_MOCK_API } from "./config/api";
 import { persister, queryClient } from "./utilities/queryClient";
 
 /**
@@ -33,20 +35,49 @@ if (!rootElement) {
 
 const root = createRoot(rootElement);
 
-root.render(
-  <React.StrictMode>
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
-        persister,
-        maxAge: 1000 * 60 * 60 * 24, // 24 hours
-        dehydrateOptions: {
-          shouldDehydrateQuery: shouldDehydrateQuery,
-        },
-      }}
-    >
-      <App />
-      <ReactQueryDevtools initialIsOpen={false} />
-    </PersistQueryClientProvider>
-  </React.StrictMode>,
-);
+const renderApp = () => {
+  root.render(
+    <React.StrictMode>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: 1000 * 60 * 60 * 24, // 24 hours
+          dehydrateOptions: {
+            shouldDehydrateQuery: shouldDehydrateQuery,
+          },
+        }}
+      >
+        <App />
+        <ReactQueryDevtools initialIsOpen={false} />
+      </PersistQueryClientProvider>
+    </React.StrictMode>,
+  );
+};
+
+/**
+ * The mock worker must be registered before the first render, not alongside it. React
+ * Query fires the catalog request on mount; if the worker is not yet controlling the page,
+ * that request reaches the host instead, and a static host answers an API path with the
+ * SPA fallback: a 200 whose body is index.html, which `parseJson` then chokes on.
+ */
+const start = async () => {
+  if (IS_MOCK_API) {
+    const { startMockWorker } = await import("./mocks/browser");
+    await startMockWorker();
+  }
+};
+
+let startupError: unknown = null;
+try {
+  await start();
+} catch (error) {
+  startupError = error;
+}
+
+if (startupError === null) {
+  renderApp();
+} else {
+  console.error("The mock API failed to start", startupError);
+  root.render(<MockUnavailable error={startupError} />);
+}

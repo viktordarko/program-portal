@@ -3,5 +3,6 @@
     "groups": ["builtin", "external", "internal", ["parent", "sibling", "index"]],
     "order": "asc",
     "ignoreCase": true
-  }
+  },
+  "ignorePatterns": ["public/mockServiceWorker.js"]
 }

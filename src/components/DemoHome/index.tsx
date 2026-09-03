@@ -1,5 +1,9 @@
+import { useNavigate } from "react-router-dom";
+
 import { Button, NeonContainer } from "@/components/Reused/atoms";
+import { IS_MOCK_API } from "@/config/api";
 import { site } from "@/config/site";
+import { useGuestMode } from "@/context/guestMode";
 import { useAuth } from "@/context/useAuth";
 
 import styles from "./index.module.css";
@@ -10,6 +14,13 @@ import styles from "./index.module.css";
  */
 const DemoHome = () => {
   const { logIn, isAuthenticated } = useAuth();
+  const { enterGuest } = useGuestMode();
+  const navigate = useNavigate();
+
+  const viewAsGuest = () => {
+    enterGuest();
+    void navigate("/myprograms");
+  };
 
   return (
     <div className={styles.main}>
@@ -22,9 +33,15 @@ const DemoHome = () => {
       </p>
       <NeonContainer>
         <ul className={styles.features}>
-          <li>Sign in, and a seeded profile with active, expired and pending programs appears.</li>
+          <li>
+            Sign in, or continue as a guest, and a seeded profile with active, expired and pending
+            programs appears.
+          </li>
           <li>Open a program to watch it, take timestamped notes, and track module progress.</li>
-          <li>The API is mocked in the browser; nothing you do leaves your device.</li>
+          <li>
+            The API is answered by a service worker in your browser; notes, progress and profile
+            edits stay on this device.
+          </li>
         </ul>
       </NeonContainer>
       <div className={styles.actions}>
@@ -33,9 +50,16 @@ const DemoHome = () => {
             My Programs
           </Button>
         ) : (
-          <Button withTheme onClick={logIn}>
-            Sign in / create account
-          </Button>
+          <>
+            <Button withTheme onClick={logIn}>
+              Sign in / create account
+            </Button>
+            {IS_MOCK_API && (
+              <Button withTheme onClick={viewAsGuest}>
+                View as guest
+              </Button>
+            )}
+          </>
         )}
         <Button link="/memberships" isInternalLink>
           Membership tiers

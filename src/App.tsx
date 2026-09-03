@@ -20,6 +20,7 @@ import ProtectedLayout from "./components/ProtectedLayout";
 import ChatBubble from "./components/Reused/ChatBubble";
 import ToastComponent from "./components/Reused/ToastComponent";
 import ScrollToTop from "./components/UserPrograms/helpers/ScrollToTop";
+import GuestModeProvider from "./context/GuestModeProvider";
 //Heavy components, not used in the initial render
 const Contact = lazy(() => import("./components/Contact"));
 const UserPrograms = lazy(() => import("./components/UserPrograms"));
@@ -77,7 +78,9 @@ const router = createBrowserRouter(
     <Route
       element={
         <AppErrorBoundary>
-          <Layout />
+          <GuestModeProvider>
+            <Layout />
+          </GuestModeProvider>
         </AppErrorBoundary>
       }
     >
