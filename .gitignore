@@ -39,3 +39,6 @@ Archive
 
 # Local Netlify folder
 .netlify
+
+# Placeholder media generated for upload to Cloudinary; never part of the app.
+assets-to-upload/
