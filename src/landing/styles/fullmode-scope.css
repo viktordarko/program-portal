@@ -1,0 +1,29 @@
+/*
+ * The seam between the portal's styles and the renderer's.
+ *
+ * The package ships a self-contained baseline scoped to `.fullmode-root`, including its own
+ * design tokens. Two of them are ours to set:
+ *
+ * `--fullmode-scroll-offset` is what the package reserves above any element with an `id`, so a
+ * "#section" link lands below our sticky header instead of under it. It matches the header's
+ * padding plus its logo.
+ *
+ * `--font-button` is overridden because the package's CSS embeds a trial cut of a commercial
+ * face as its default button font. This repo uses a libre family everywhere, so the trial face
+ * is never actually rendered.
+ */
+/*
+ * `:root` prefixes raise these to (0,1,1) so they beat the package's own (0,1,0) `.fullmode-root`
+ * block whichever order the two stylesheets happen to load in — this file and the renderer's live
+ * in different lazy chunks, so that order is not ours to rely on.
+ */
+:root .fullmode-root {
+  --fullmode-scroll-offset: 4.6rem;
+  --font-button: "Poppins", Arial, sans-serif;
+}
+
+@media (max-width: 700px) {
+  :root .fullmode-root {
+    --fullmode-scroll-offset: 4rem;
+  }
+}

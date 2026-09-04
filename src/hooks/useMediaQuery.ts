@@ -2,23 +2,31 @@ import { useEffect, useState } from "react";
 
 const DEFAULT_MAX_WIDTH = 700;
 
-const useIsMobile = (maxWidth: number = DEFAULT_MAX_WIDTH) => {
-  const [isMobile, setIsMobile] = useState<boolean>(
-    () => window.matchMedia(`(max-width: ${maxWidth}px)`).matches,
-  );
+/**
+ * Subscribes to a media query string. `useIsMobile` is the portal's width-based shorthand;
+ * this is the general form, needed because the renderer publishes its own desktop breakpoint
+ * (`DESKTOP_MEDIA_QUERY`) and landing pages must switch exactly where its CSS does.
+ */
+export const useMediaQueryString = (query: string): boolean => {
+  const [matches, setMatches] = useState<boolean>(() => window.matchMedia(query).matches);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia(`(max-width: ${maxWidth}px)`);
+    const mediaQuery = window.matchMedia(query);
 
-    const update = () => setIsMobile(mediaQuery.matches);
+    const update = () => setMatches(mediaQuery.matches);
 
+    // The first paint used the value from render; re-read once mounted in case it changed
+    // between render and commit.
     queueMicrotask(update);
 
     mediaQuery.addEventListener("change", update);
     return () => mediaQuery.removeEventListener("change", update);
-  }, [maxWidth]);
+  }, [query]);
 
-  return isMobile;
+  return matches;
 };
+
+const useIsMobile = (maxWidth: number = DEFAULT_MAX_WIDTH) =>
+  useMediaQueryString(`(max-width: ${maxWidth}px)`);
 
 export default useIsMobile;

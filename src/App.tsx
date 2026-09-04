@@ -31,6 +31,13 @@ const ProgramWelcome = lazy(() => import("./components/ProgramWelcome"));
 const NotFound = lazy(() => import("./components/NotFound"));
 const WelcomePage = lazy(() => import("./components/WelcomePage"));
 const About = lazy(() => import("./components/About"));
+// The landing side: renderer-driven marketing pages, split from the portal bundle since a
+// visitor uses one or the other.
+const LandingLayout = lazy(() => import("./landing/LandingLayout"));
+const LandingIndex = lazy(() => import("./landing/LandingIndex"));
+const LandingPage = lazy(() => import("./landing/LandingPage"));
+const SignUpPage = lazy(() => import("./landing/SignUpPage"));
+const Testimonials = lazy(() => import("./landing/Testimonials"));
 
 const domain = import.meta.env.VITE_AUTH0_DOMAIN ?? "";
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID ?? "";
@@ -97,6 +104,13 @@ const router = createBrowserRouter(
       <Route path="userprofile" element={<UserProfile />} />
       <Route path="contact" element={<Contact />} />
       <Route path="about" element={<About />} />
+      <Route path="landing" element={<LandingLayout />}>
+        <Route index element={<LandingIndex />} />
+        {/* Declared before `:slug` so the form is never mistaken for a page document. */}
+        <Route path="signup" element={<SignUpPage />} />
+        <Route path=":slug" element={<LandingPage />} />
+        <Route path=":slug/testimonials" element={<Testimonials />} />
+      </Route>
       <Route path="notauthorized" element={<NotAuthorized />} />
       <Route path="*" element={<NotFound />} />
     </Route>,

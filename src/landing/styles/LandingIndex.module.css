@@ -1,0 +1,50 @@
+.main {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 3em 1.5em 5em;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+
+  p {
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+}
+
+.pages {
+  display: grid;
+  gap: 1.2em;
+
+  li {
+    display: grid;
+    gap: 0.3em;
+  }
+
+  span {
+    color: var(--color-primary);
+    font-size: calc(var(--font-size-base) - 0.1em);
+    line-height: 1.5;
+  }
+}
+
+.pageLink {
+  font-family: var(--font-button);
+  font-size: calc(var(--font-size-base) + 0.3em);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  width: fit-content;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+  justify-content: center;
+  margin-top: 0.5em;
+}

@@ -16,7 +16,7 @@ export const ACCESS_GATE: ProgramData = {
     _id: "tier-3",
     name: "All-Access",
     type: "membership",
-    details: "/memberships",
+    details: "/landing/tier-3",
     level: 3,
   },
   gradientColor: "black, var(--background-color-dark)",

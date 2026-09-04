@@ -40,90 +40,99 @@ html {
   /* scroll-behavior: smooth; */
 }
 
-html,
-body,
-div,
-span,
-applet,
-object,
-iframe,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-button,
-blockquote,
-pre,
-a,
-abbr,
-acronym,
-address,
-big,
-cite,
-code,
-del,
-dfn,
-em,
-img,
-ins,
-kbd,
-q,
-s,
-samp,
-small,
-strike,
-sub,
-sup,
-tt,
-var,
-b,
-u,
-i,
-center,
-dl,
-dt,
-dd,
-ol,
-ul,
-li,
-fieldset,
-form,
-label,
-legend,
-table,
-caption,
-tbody,
-tfoot,
-thead,
-tr,
-th,
-td,
-article,
-aside,
-canvas,
-details,
-embed,
-figure,
-figcaption,
-footer,
-header,
-hgroup,
-menu,
-nav,
-output,
-ruby,
-section,
-summary,
-time,
-mark,
-audio,
-video,
-input,
-textarea,
-select {
+/*
+ * The reset below is excluded from `.fullmode-root`, the scope the landing-page renderer draws
+ * inside. That package ships its own baseline built on `:where()` (specificity 0), so these
+ * element rules would win everywhere inside it and repaint every rendered page in the portal's
+ * fonts and colours. `:is()` keeps the list's specificity at (0,0,1) and `:not(:where(...))`
+ * adds none, so nothing else about the cascade changes.
+ */
+:is(
+  html,
+  body,
+  div,
+  span,
+  applet,
+  object,
+  iframe,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  button,
+  blockquote,
+  pre,
+  a,
+  abbr,
+  acronym,
+  address,
+  big,
+  cite,
+  code,
+  del,
+  dfn,
+  em,
+  img,
+  ins,
+  kbd,
+  q,
+  s,
+  samp,
+  small,
+  strike,
+  sub,
+  sup,
+  tt,
+  var,
+  b,
+  u,
+  i,
+  center,
+  dl,
+  dt,
+  dd,
+  ol,
+  ul,
+  li,
+  fieldset,
+  form,
+  label,
+  legend,
+  table,
+  caption,
+  tbody,
+  tfoot,
+  thead,
+  tr,
+  th,
+  td,
+  article,
+  aside,
+  canvas,
+  details,
+  embed,
+  figure,
+  figcaption,
+  footer,
+  header,
+  hgroup,
+  menu,
+  nav,
+  output,
+  ruby,
+  section,
+  summary,
+  time,
+  mark,
+  audio,
+  video,
+  input,
+  textarea,
+  select
+):not(:where(.fullmode-root, .fullmode-root *)) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -254,19 +263,19 @@ table {
   text-decoration: none;
 }
 
-p,
-span {
+p:not(:where(.fullmode-root, .fullmode-root *)),
+span:not(:where(.fullmode-root, .fullmode-root *)) {
   font-size: var(--font-size-base);
 }
 
-h1 {
+h1:not(:where(.fullmode-root, .fullmode-root *)) {
   margin-bottom: 5px;
   font-size: calc(var(--font-size-base) + 1.7em);
   text-transform: uppercase;
 }
 
-h2,
-h3 {
+h2:not(:where(.fullmode-root, .fullmode-root *)),
+h3:not(:where(.fullmode-root, .fullmode-root *)) {
   margin-bottom: 5px;
   margin-top: 5px;
   font-weight: 400;
@@ -274,19 +283,19 @@ h3 {
   text-transform: uppercase;
 }
 
-h3 {
+h3:not(:where(.fullmode-root, .fullmode-root *)) {
   font-size: calc(var(--font-size-base) + 0.6em);
 }
 
-h4,
-h5 {
+h4:not(:where(.fullmode-root, .fullmode-root *)),
+h5:not(:where(.fullmode-root, .fullmode-root *)) {
   margin-bottom: 5px;
   margin-top: 5px;
   font-weight: 300;
   font-size: calc(var(--font-size-base) + 0.15em);
 }
 
-button {
+button:not(:where(.fullmode-root, .fullmode-root *)) {
   background-color: transparent;
 }
 
@@ -301,28 +310,28 @@ button:not([disabled]) {
     --font-size-base-button: 0.6em;
   }
 
-  p,
-  span,
-  button,
-  label {
+  p:not(:where(.fullmode-root, .fullmode-root *)),
+  span:not(:where(.fullmode-root, .fullmode-root *)),
+  button:not(:where(.fullmode-root, .fullmode-root *)),
+  label:not(:where(.fullmode-root, .fullmode-root *)) {
     font-size: calc(var(--font-size-base) - 0.1em);
     height: fit-content;
   }
 
-  h1 {
+  h1:not(:where(.fullmode-root, .fullmode-root *)) {
     font-size: calc(var(--font-size-base) + 1em);
   }
 
-  h2 {
+  h2:not(:where(.fullmode-root, .fullmode-root *)) {
     font-size: calc(var(--font-size-base) + 0.6em);
   }
 
-  h3 {
+  h3:not(:where(.fullmode-root, .fullmode-root *)) {
     font-size: calc(var(--font-size-base) + 0.3em);
   }
 
-  h4,
-  h5 {
+  h4:not(:where(.fullmode-root, .fullmode-root *)),
+  h5:not(:where(.fullmode-root, .fullmode-root *)) {
     font-size: calc(var(--font-size-base) + 0.1em);
   }
 }
