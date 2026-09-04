@@ -1,0 +1,16 @@
+# Netlify build for a Vite single-page app.
+#
+# Redirects are not here on purpose: `public/_redirects` already sends every path to
+# index.html with a 200 so deep links like /landing/tier-3 survive a hard refresh, and one
+# place to look for them beats two.
+
+[build]
+command = "pnpm build"
+publish = "dist"
+
+[build.environment]
+NODE_VERSION = "24"
+
+# Environment variables belong in Site configuration → Environment variables, never in this
+# file: it is public, and every VITE_* value is inlined into the JavaScript bundle at build
+# time anyway. See .env.example for the list and README "Configuration" for what each does.
