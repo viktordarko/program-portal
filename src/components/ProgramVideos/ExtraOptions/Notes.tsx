@@ -1,14 +1,14 @@
-import React from "react";
+import { useRef } from "react";
 
 import { MAX_NOTES } from "@/utilities/data";
 
 import { UserNotesProps } from "../interfaces";
+import ExistingNote from "./ExistingNote";
 import NewNote from "./NewNote";
 import styles from "./Notes.module.css";
-import UserNotes from "./UserNotes";
 
-const MemoizedUserNotes = React.memo(UserNotes);
 const Notes = ({ notes, programId, selectedModule, videoToPlay }: UserNotesProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canAddNote =
     !notes || notes[selectedModule] === undefined || notes[selectedModule]?.length < MAX_NOTES;
 
@@ -19,8 +19,13 @@ const Notes = ({ notes, programId, selectedModule, videoToPlay }: UserNotesProps
   const hasVisibleNotes = filteredNotes.length > 0;
 
   return (
-    <div className={styles.notesDiv}>
-      <h3>New Note</h3>
+    <div
+      ref={containerRef}
+      className={styles.notesDiv}
+      role="group"
+      aria-label="Notes"
+      tabIndex={-1}
+    >
       <NewNote
         key={selectedModule}
         programId={programId}
@@ -30,12 +35,16 @@ const Notes = ({ notes, programId, selectedModule, videoToPlay }: UserNotesProps
       />
       {hasVisibleNotes && (
         <>
-          <h3>My Notes</h3>
-          <MemoizedUserNotes
-            selectedModule={selectedModule}
-            programId={programId}
-            notesToRender={filteredNotes}
-          />
+          <h3>Your notes</h3>
+          {filteredNotes.map((note) => (
+            <ExistingNote
+              key={`${selectedModule}-${note.timestamp}`}
+              selectedModule={selectedModule}
+              programId={programId}
+              note={note}
+              onDeleted={() => containerRef.current?.focus()}
+            />
+          ))}
         </>
       )}
     </div>

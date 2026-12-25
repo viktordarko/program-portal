@@ -1,11 +1,12 @@
-import { ExtraOptionsProps, ProgramModule } from "../interfaces";
+import { Activity } from "react";
+
+import { ExtraOptionsProps } from "../interfaces";
 import CompletedButton from "./CompletedButton";
 import styles from "./index.module.css";
 import ModuleButtons from "./ModuleButtons";
 import Notes from "./Notes";
 import OptionsTitles from "./OptionsTitles";
 import TextComponent from "./TextComponent";
-import Workbook from "./Workbook";
 
 const ExtraOptions = ({
   programVideos,
@@ -17,7 +18,7 @@ const ExtraOptions = ({
   setUserSelectedContent,
   isTrailerPlaying,
   notes,
-  isMobile,
+  partsInTabs,
 }: ExtraOptionsProps) => {
   // `selectedModule` is a key handed down from VideoPage; it can name a module that is
   // no longer in the map while a program switch is in flight, so neither deref is safe.
@@ -25,21 +26,10 @@ const ExtraOptions = ({
 
   const video = moduleSelected?.videos.find(({ url }) => url === videoToPlay);
 
-  const getValue = (
-    field: keyof Pick<ProgramModule, "workBook" | "workBookFr" | "homework" | "summary">,
-  ) => video?.[field] ?? moduleSelected?.[field] ?? null;
-
-  const workBook = getValue("workBook");
-  const workBookFr = getValue("workBookFr");
-  const homework = getValue("homework");
-  const summary = getValue("summary");
-
-  const hasWorkbook = Boolean(workBook || workBookFr);
-  const isHomeworkValid = Boolean(homework);
-  const isSummaryValid = Boolean(summary);
+  const summary = video?.summary ?? moduleSelected?.summary;
 
   const renderContent = () => {
-    if (optionSelected === "modules" && isMobile) {
+    if (optionSelected === "modules" && partsInTabs) {
       return (
         <ModuleButtons
           programVideos={programVideos}
@@ -53,27 +43,8 @@ const ExtraOptions = ({
       );
     }
 
-    if (isTrailerPlaying) return null;
-
-    switch (optionSelected) {
-      case "summary":
-        return isSummaryValid ? <TextComponent text={summary ?? ""} /> : null;
-      case "workbook":
-        return hasWorkbook ? <Workbook workBook={workBook} workBookFr={workBookFr} /> : null;
-      case "my notes":
-        return (
-          <Notes
-            notes={notes}
-            programId={programId}
-            selectedModule={selectedModule}
-            videoToPlay={videoToPlay}
-          />
-        );
-      case "homework":
-        return isHomeworkValid ? <TextComponent text={homework ?? ""} /> : null;
-      default:
-        return null;
-    }
+    if (isTrailerPlaying || optionSelected !== "summary" || !summary) return null;
+    return <TextComponent text={summary} />;
   };
 
   const content = renderContent();
@@ -90,13 +61,22 @@ const ExtraOptions = ({
         <OptionsTitles
           optionSelected={optionSelected}
           setUserSelectedContent={setUserSelectedContent}
-          isWorkbookValid={hasWorkbook}
-          isHomeworkValid={isHomeworkValid}
-          isSummaryValid={isSummaryValid}
-          isMobile={isMobile}
+          isSummaryValid={Boolean(summary)}
+          partsInTabs={partsInTabs}
           isTrailerPlaying={isTrailerPlaying}
         />
         {content}
+        {/* Hidden rather than removed, so a note half written survives a look at another tab. */}
+        {!isTrailerPlaying && (
+          <Activity mode={optionSelected === "my notes" ? "visible" : "hidden"}>
+            <Notes
+              notes={notes}
+              programId={programId}
+              selectedModule={selectedModule}
+              videoToPlay={videoToPlay}
+            />
+          </Activity>
+        )}
       </div>
     </div>
   );

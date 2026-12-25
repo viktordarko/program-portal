@@ -1,16 +1,19 @@
 # Program access rules
 
-This document describes how the portal decides what a member can open. It covers standalone programs, single-level combos (bundles and memberships) and multi-level nested combo hierarchies. Everything below is checked against the implementation; where the original backend and the client-side engine differ, the difference is spelled out in [Where the rules run](#where-the-rules-run).
+This document describes how the portal decides what a member can open. It covers standalone programs, single-level combos (bundles and memberships) and multi-level nested combo hierarchies.
+
+The engine keeps the words of the API it was written for. In the cinema built on it a **membership** is a pass, a **bundle** is a director, a series or a season, and a **program** is a film. [In the programme](#in-the-programme) shows each rule at work on the films.
+Everything below is checked against the implementation; where the original backend and the client-side engine differ, the difference is spelled out in [Where the rules run](#where-the-rules-run).
 
 **Key principle:** access is granted only when the member owns the top-level parent, the requested content sits where the hierarchy says it does, every pending requirement is satisfied, the resolved expiry date is not in the past, **and** the content was not added after an expired ancestor's expiry date.
 
 ## Where the rules run
 
-| Concern                                                             | Where                                                                                                                            | Notes                                                                                                                                            |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Listing, locking and labelling programs (My Programs grid, Profile) | Client engine in `src/components/Reused/handlers/programProcessing/`                                                             | Entry points `processUserProgramsForAvailability` and `processUserProgramsForDisplay`                                                            |
-| Serving a program's videos                                          | Originally the API (`GET /api/get-videos/:programId?combo=`) with HTTP `402` for denied/expired and `403` for a broken hierarchy | In this portfolio build the in-browser mock reuses the client engine for the same decision, so the grid and the watch page agree by construction |
-| Notes limit                                                         | Client only, 20 notes **per module**                                                                                             | The API only capped note length at 500 characters                                                                                                |
+| Concern                                                     | Where                                                                                                                            | Notes                                                                                                                                            |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Listing, locking and labelling programs (My films, Profile) | Client engine in `src/components/Reused/handlers/programProcessing/`                                                             | Entry points `processUserProgramsForAvailability` and `processUserProgramsForDisplay`                                                            |
+| Serving a program's videos                                  | Originally the API (`GET /api/get-videos/:programId?combo=`) with HTTP `402` for denied/expired and `403` for a broken hierarchy | In this portfolio build the in-browser mock reuses the client engine for the same decision, so the grid and the watch page agree by construction |
+| Notes limit                                                 | Client only, 20 notes **per module**                                                                                             | The API only capped note length at 500 characters                                                                                                |
 
 Two behaviours of the original API are worth knowing because the mock mirrors them:
 
@@ -67,7 +70,7 @@ programs: {
   "tier-3": { programId: "tier-3", expiryDate: "2027-12-31", isMembership: true }
 }
 customExpiryDates: {
-  "library":   "2027-06-30",   // explicit activation date
+  "library": "2027-06-30",   // explicit activation date
   "bonus":   "same",         // inherit from the parent
   "extra":   "default"       // fall through, see Rule 5
 }
@@ -92,7 +95,7 @@ ELSE continue
 - Same-day additions are **not** blocked (day granularity).
 - Only a finite date can be a ceiling; `Lifetime Access`, `same` and `default` never create one.
 
-Example: a membership expired on 2026-01-15 links `oldcourse` (no `addedAt`, legacy → continues), `new-course` (`addedAt: 2026-03-01` → blocked) and `bundle` (`same`, no `addedAt` → continues, and its children are checked against the same ceiling).
+Example: a membership expired on 2026-01-15 links `old-course` (no `addedAt`, legacy → continues), `new-course` (`addedAt: 2026-03-01` → blocked) and `bundle` (`same`, no `addedAt` → continues, and its children are checked against the same ceiling).
 
 ### Rule 1 — ownership
 
@@ -193,6 +196,22 @@ bundle (owned, expired 2026-01-01)
 ### Retired parent
 
 A membership whose catalog entry is `Unavailable` disappears from the grid, but a member who holds it still sees the programs it grants, with the membership's expiry state applied.
+
+## In the programme
+
+What a guest holds (`SEED_GRANTS` in `src/mocks/seed.ts`) puts each rule on screen:
+
+| Open this                   | And see                                                              | Because                                                                              |
+| --------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Coffee Run                  | Four levels: Festival Pass → Hjalti Hjálmarsson → Solo shorts → film | `"same"` all the way down carries the pass's own date (Rule 4)                       |
+| The first open movies       | A season that closes in six months, whatever your pass says          | Its link is `"default"`, so the season's own `expiryDate` decides (Rule 4)           |
+| Sardinia                    | Three films that leave the festival in three months                  | An explicit date on the link stops the walk (Rule 4)                                 |
+| Sintel                      | Yours to keep                                                        | `Lifetime Access` on the link from its director                                      |
+| Sprite Fright               | Open, although its link is `Pending`                                 | `customExpiryDates` holds the visitor's confirmed seat (Rules 3 and 5)               |
+| Glass Half                  | Ended                                                                | `"same"` as a ticket that ran out two months ago (Rule 4)                            |
+| Hero                        | Kept, from that same ticket                                          | `Lifetime Access`, and it was there before the ticket ended (Rule 0 lets it through) |
+| Two dimensions → Coffee Run | Not offered through the ticket                                       | It joined after the ticket ended (Rule 0). The Festival Pass still opens it          |
+| Big Buck Bunny              | Yours to keep, inside a season that closes                           | It is also owned directly, and the better grant wins                                 |
 
 ## Decision matrix
 

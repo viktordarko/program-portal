@@ -1,51 +1,31 @@
-import { ExpiryTextProps } from "../interfaces";
+import { formatDay } from "@/utilities/formatDay";
 
+import type { ExpiryTextProps } from "../interfaces";
+
+const PARENT_NAMES = { Membership: "your pass", Bundle: "the collection it belongs to" } as const;
+
+/** How long somebody keeps something, in the words the profile shows. */
 export const handleExpiryText = ({
   isExpired,
-  programType,
   expiryDate,
   parentExpiryDate,
   parentType,
   customExpiryDate,
 }: ExpiryTextProps): string => {
-  // Determine which date to display
-  let displayDate = expiryDate;
+  // A custom date belongs to a Pending entry the member was let into. "default" sends it back to
+  // the entry's own date, and "same" to its parent's.
+  const ownDate =
+    customExpiryDate && customExpiryDate !== "default" ? customExpiryDate : expiryDate;
+  const followsParent = ownDate === "same";
+  const date = followsParent ? (parentExpiryDate ?? ownDate) : ownDate;
 
-  if (customExpiryDate) {
-    if (customExpiryDate === "same") {
-      displayDate = parentExpiryDate ?? expiryDate;
-    } else if (customExpiryDate === "default") {
-      displayDate = expiryDate; // Use the program's original expiry date
-    } else {
-      displayDate = customExpiryDate; // Use the custom date directly
-    }
-  } else if (expiryDate === "same" && parentExpiryDate) {
-    displayDate = parentExpiryDate;
+  // Checked before `isExpired`: nothing that is kept for life can have ended.
+  if (date === "Lifetime Access") return "Yours to keep";
+  if (followsParent && parentExpiryDate) {
+    return `As long as ${parentType ? PARENT_NAMES[parentType] : "what it belongs to"}`;
   }
 
-  // Handle lifetime access cases
-  if (displayDate === "Lifetime Access") {
-    return programType === "Membership" ? "Valid Membership" : "Lifetime Access";
-  }
-
-  // Handle "same as parent" display for non-lifetime cases
-  if (
-    expiryDate === "same" &&
-    (!customExpiryDate || customExpiryDate === "same") &&
-    parentExpiryDate &&
-    parentExpiryDate !== "Lifetime Access"
-  ) {
-    return `Same as ${parentType}`;
-  }
-
-  // Handle regular expiry dates
-  if (!isExpired) {
-    return programType === "Program"
-      ? `Expires: ${displayDate}`
-      : `Valid ${programType} - Expires: ${displayDate}`;
-  }
-
-  return programType === "Program"
-    ? `Expired: ${displayDate}`
-    : `Expired ${programType} - ${displayDate}`;
+  const day = formatDay(date);
+  if (!day) return isExpired ? "Ended" : "No end date set";
+  return isExpired ? `Ended on ${day}` : `Open until ${day}`;
 };

@@ -3,22 +3,22 @@ import { useState } from "react";
 
 import { ChevronDownIcon, ChevronUpIcon } from "@/utilities/icons";
 
-import { handleMainClass } from "./handlers/handleMainClass";
 import { ComboDivProps } from "./interfaces";
 import NestedPrograms from "./NestedPrograms";
 import styles from "./ToggleNestedPrograms.module.css";
 
 const ToggleNestedPrograms = ({ combo }: Pick<ComboDivProps, "combo">) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const mainClass = handleMainClass({ combo });
   return (
     <>
       <button
-        className={clsx(styles.toggle, mainClass === "expired" && styles.expired)}
+        type="button"
+        aria-expanded={isExpanded}
+        className={clsx(styles.toggle, combo.isExpired && styles.expired)}
         onClick={() => setIsExpanded((prev) => !prev)}
       >
-        {isExpanded ? "Hide Programs" : "Programs Included"}
-        {isExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+        {isExpanded ? "Hide what it opens" : "What it opens"}
+        {isExpanded ? <ChevronUpIcon aria-hidden /> : <ChevronDownIcon aria-hidden />}
       </button>
       {isExpanded && combo.programs && <NestedPrograms programs={combo.programs} />}
     </>

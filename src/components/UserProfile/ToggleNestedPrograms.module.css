@@ -1,24 +1,16 @@
 .toggle {
-  composes: g-flex-row-centered from global;
   composes: includedProgramsToggle from "./ProgramItem.module.css";
-  width: 100%;
-  flex-wrap: nowrap;
-  justify-content: end;
-  padding-left: 0.4em;
-
-  color: var(--valid-program);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
 
   &.expired {
     color: var(--color-accent);
   }
 
-  @media (max-width: 440px) {
-    justify-content: center;
-    margin-bottom: 0.5em;
-  }
-
-  svg {
-    font-size: 1em;
-    min-width: fit-content;
+  @media (max-width: 600px) {
+    justify-self: start;
   }
 }

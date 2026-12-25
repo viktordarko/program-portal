@@ -1,50 +1,155 @@
-.main {
-  max-width: 52rem;
-  margin: 0 auto;
-  padding: 3em 1.5em 5em;
-  display: flex;
-  flex-direction: column;
-  gap: 1.4em;
+.page {
+  display: grid;
+}
+
+.intro {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(2rem, 5vw, 4.5rem) var(--page-gutter);
 
   p {
-    line-height: 1.6;
+    max-width: 44ch;
+    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
+    line-height: 1.45;
     text-wrap: pretty;
   }
-
-  a {
-    color: var(--color-primary);
-    text-decoration: underline;
-  }
 }
 
-.pages {
+/* One flat colour each. The type takes the ink from here, so nothing inside names a colour. */
+.director {
+  --color-text: var(--ink);
+
   display: grid;
-  gap: 1.2em;
+  color: var(--ink);
+  background-color: var(--ground);
 
-  li {
-    display: grid;
-    gap: 0.3em;
-  }
+  @media (min-width: 800px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 
-  span {
-    color: var(--color-primary);
-    font-size: calc(var(--font-size-base) - 0.1em);
-    line-height: 1.5;
+    &:nth-of-type(even) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+
+      .portrait {
+        order: 1;
+      }
+    }
   }
 }
 
-.pageLink {
-  font-family: var(--font-button);
-  font-size: calc(var(--font-size-base) + 0.3em);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  width: fit-content;
+.portrait {
+  position: relative;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    object-fit: cover;
+    transition: scale 0.5s;
+
+    /* The words decide the height of the row, and the picture fills it. */
+    @media (min-width: 800px) {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &:hover img {
+    scale: 1.03;
+  }
 }
 
-.actions {
+.about {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  padding: clamp(2rem, 5vw, 5rem) var(--page-gutter) clamp(2.5rem, 5vw, 5rem);
+}
+
+.name {
+  display: block;
+  max-width: 44rem;
+  color: inherit;
+}
+
+.summary {
+  max-width: 48ch;
+  font-size: clamp(1.05rem, 1rem + 0.35vw, 1.3rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.entries {
+  border-top: 2px solid currentColor;
+}
+
+.entry {
   display: flex;
   flex-wrap: wrap;
-  gap: 1em;
-  justify-content: center;
-  margin-top: 0.5em;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.65rem 0 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  color: inherit;
+
+  &:hover .entryName {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.12em;
+  }
+}
+
+.entryName:is(span) {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.entryNote {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.seasons {
+  padding: clamp(2.5rem, 6vw, 6rem) var(--page-gutter);
+
+  ul {
+    display: grid;
+    gap: 2.5rem 1.5rem;
+    margin-top: 1.25rem;
+
+    @media (min-width: 700px) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
+
+.season {
+  display: grid;
+  gap: 0.6rem;
+
+  img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .entryName {
+    margin-top: 0.4rem;
+  }
+}
+
+.seasonSummary {
+  max-width: 52ch;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
 }

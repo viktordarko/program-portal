@@ -1,0 +1,20 @@
+.title:is(h1, h2, h3, span) {
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 0.78;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.title .line {
+  display: block;
+  padding-top: var(--room-above);
+  font-family: inherit;
+  font-size: calc(100cqi / var(--line-width));
+  white-space: nowrap;
+  color: inherit;
+}

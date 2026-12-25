@@ -1,0 +1,64 @@
+.table {
+  width: 100%;
+  margin-top: 1.25rem;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+
+  th:first-child {
+    width: 34%;
+    text-align: left;
+
+    @media (min-width: 700px) {
+      width: 30%;
+    }
+  }
+
+  th,
+  td {
+    padding: 0.7rem 0.4rem 0.7rem 0;
+    font-weight: 500;
+    text-align: left;
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  tbody th {
+    font-weight: 650;
+  }
+
+  td {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .none {
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+}
+
+.note {
+  max-width: 68ch;
+  margin-top: 1rem;
+  color: var(--color-text-muted);
+}
+
+.corner {
+  color: var(--color-text-muted);
+}
+
+/* Four names do not fit across a phone, so there they are written up the column. */
+.pass:is(span) {
+  display: inline-block;
+  padding: 0.5rem 0.25rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--color-text);
+  background-color: var(--stock);
+  writing-mode: sideways-lr;
+
+  @media (min-width: 700px) {
+    padding: 0.25rem 0.75rem;
+    writing-mode: horizontal-tb;
+  }
+}

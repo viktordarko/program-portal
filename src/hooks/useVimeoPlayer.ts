@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 interface UseVimeoPlayerOptions {
   videoUrl: string;
+  /** What a screen reader calls the player. A frame without a name is announced by its address. */
+  title: string;
   options?: {
     /** Applied once the player is ready, which is how sound-on autoplay is attempted. */
     initialVolume?: number;
@@ -23,15 +25,31 @@ const DEFAULT_CONFIG: Partial<VimeoEmbedParameters> = {
   byline: false,
   portrait: false,
   quality: "1080p",
+  // No Vimeo cookies or analytics on our visitors.
+  dnt: true,
 };
 
-/** Accepts a share link, an embed URL, or a bare numeric id. `null` if it is none of those. */
-const getProgramId = (url: string): number | null => {
-  const match = url.match(/vimeo\.com\/(?:.*\/)?(\d+)/u);
-  if (match?.[1]) return Number(match[1]);
+/**
+ * Accepts a share link, an embed URL, or a bare numeric id. `null` if it is none of those.
+ *
+ * An unlisted video also has a privacy hash, `vimeo.com/ID/HASH` or `?h=HASH`, without which the
+ * player refuses it.
+ */
+export const parseVimeoUrl = (input: string): { id: string; hash: string | null } | null => {
+  const text = input.trim();
+  if (/^[1-9]\d*$/u.test(text)) return { id: text, hash: null };
 
-  const id = Number(url.trim());
-  return Number.isInteger(id) && id > 0 ? id : null;
+  const url = URL.parse(text.includes("://") ? text : `https://${text}`);
+  if (!url || !/(?:^|\.)vimeo\.com$/u.test(url.hostname)) return null;
+
+  const segments = url.pathname.split("/").filter(Boolean);
+  const index = segments.findIndex((segment) => /^\d+$/u.test(segment));
+  const id = segments[index];
+  if (!id) return null;
+
+  const next = segments[index + 1];
+  const pathHash = next && /^[\da-f]{6,}$/iu.test(next) ? next : null;
+  return { id, hash: url.searchParams.get("h") ?? pathHash };
 };
 
 /**
@@ -41,16 +59,16 @@ const getProgramId = (url: string): number | null => {
  * existing iframe means the URL has to carry them.
  */
 const buildEmbedUrl = (videoUrl: string, config: Partial<VimeoEmbedParameters>): string | null => {
-  const id = getProgramId(videoUrl);
-  if (id === null) return null;
+  const video = parseVimeoUrl(videoUrl);
+  if (!video) return null;
 
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(video.hash ? { h: video.hash } : {});
   for (const [key, value] of Object.entries(config)) {
     if (typeof value === "boolean") params.set(key, value ? "1" : "0");
     else if (typeof value === "string") params.set(key, value);
     else if (typeof value === "number") params.set(key, value.toString());
   }
-  return `https://player.vimeo.com/video/${id}?${params.toString()}`;
+  return `https://player.vimeo.com/video/${video.id}?${params.toString()}`;
 };
 
 /**
@@ -66,7 +84,13 @@ const buildEmbedUrl = (videoUrl: string, config: Partial<VimeoEmbedParameters>):
  * The iframe is created imperatively because `destroy()` removes it from the
  * DOM: React must not own a node something else deletes.
  */
-const useVimeoPlayer = ({ videoUrl, options = {}, onProgress, onEnded }: UseVimeoPlayerOptions) => {
+const useVimeoPlayer = ({
+  videoUrl,
+  title,
+  options = {},
+  onProgress,
+  onEnded,
+}: UseVimeoPlayerOptions) => {
   const playerRef = useRef<HTMLDivElement | null>(null);
   const playerInstanceRef = useRef<Player | null>(null);
 
@@ -82,9 +106,9 @@ const useVimeoPlayer = ({ videoUrl, options = {}, onProgress, onEnded }: UseVime
   // Callbacks and volume are read through a ref so new closures never reach the
   // effect's dependencies — rebuilding the player mid-playback would reset the
   // position. Written in an effect, never during render.
-  const latestRef = useRef({ onProgress, onEnded, initialVolume });
+  const latestRef = useRef({ onProgress, onEnded, initialVolume, title });
   useEffect(() => {
-    latestRef.current = { onProgress, onEnded, initialVolume };
+    latestRef.current = { onProgress, onEnded, initialVolume, title };
   });
 
   useEffect(() => {
@@ -94,8 +118,10 @@ const useVimeoPlayer = ({ videoUrl, options = {}, onProgress, onEnded }: UseVime
 
     const iframe = document.createElement("iframe");
     iframe.src = embedUrl;
-    iframe.allow = "autoplay; fullscreen; picture-in-picture";
-    iframe.allowFullscreen = true;
+    iframe.title = latestRef.current.title;
+    // `encrypted-media` is what Vimeo's own embed code asks for: it now serves protected
+    // streams, and without the permission the browser refuses the key exchange.
+    iframe.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
     iframe.style.width = "100%";
     iframe.style.height = "100%";
     iframe.style.border = "0";

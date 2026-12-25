@@ -1,19 +1,12 @@
 import { clsx } from "clsx";
-import React, { useState } from "react";
+import { useState } from "react";
 
-import {
-  BlankCheckboxIcon,
-  CheckedCheckboxIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from "@/utilities/icons";
-import { pressable } from "@/utilities/pressable";
+import { ChevronDownIcon, ChevronUpIcon } from "@/utilities/icons";
 
-import { handleVideoStatus } from "../Reused/handlers";
-import { useEditModulesStatus } from "./hooks/useEditModulesStatus";
 import { ModuleButtonsProps } from "./interfaces";
 import styles from "./ModuleSelector.module.css";
 import OptionsSelector from "./OptionsSelector";
+import WatchedToggle from "./WatchedToggle";
 
 const ModuleSelector = ({
   programVideos,
@@ -24,10 +17,8 @@ const ModuleSelector = ({
   setUserSelectedContent,
   isTrailerPlaying,
 }: ModuleButtonsProps) => {
-  const [expandedModules, setExpandedModules] = useState<string[]>([]);
-  const { editModulesStatus, isPending } = useEditModulesStatus({
-    programId,
-  });
+  // Opens on the part that is playing: a list that starts fully closed hides what it is for.
+  const [expandedModules, setExpandedModules] = useState<string[]>([selectedModule]);
 
   const toggleExpanded = (module: string) => {
     setExpandedModules((prev) =>
@@ -35,87 +26,48 @@ const ModuleSelector = ({
     );
   };
 
-  const handleExpand = (event: React.MouseEvent<HTMLDivElement>, module: string) => {
-    const target = event.target;
-    const isCheckboxClick =
-      target instanceof Element && target.closest(`.${styles.checkbox}`) !== null;
-    if (!isCheckboxClick) {
-      toggleExpanded(module);
-    }
-  };
-
-  const handleCompletionClick = (module: string) => {
-    if (!isPending) {
-      handleVideoStatus({
-        module,
-        modulesStatus,
-        editModulesStatus,
-        programId,
-      });
-    }
-  };
-
   return (
-    <div className={styles.allModulesDiv}>
-      {Object.entries(programVideos).map(([module, moduleData]) => (
-        <React.Fragment key={module}>
-          <div
-            className={clsx(
-              styles.moduleDiv,
-              selectedModule === module && !isTrailerPlaying && styles.selected,
-            )}
-            onClick={(event: React.MouseEvent<HTMLDivElement>) => {
-              handleExpand(event, module);
-            }}
-            {...pressable(() => toggleExpanded(module), {
-              label: `${moduleData.moduleName}, show videos`,
-              pressed: expandedModules.includes(module),
-            })}
-          >
-            {/* Checkbox */}
-            {modulesStatus && modulesStatus[module] ? (
-              <CheckedCheckboxIcon
-                className={clsx(styles.checkbox, isPending && styles.pending)}
-                onClick={() => handleCompletionClick(module)}
-                {...pressable(() => handleCompletionClick(module), {
-                  label: `Mark ${moduleData.moduleName} incomplete`,
-                  pressed: true,
-                  focusOnPointer: false,
-                })}
-              />
-            ) : (
-              <BlankCheckboxIcon
-                className={clsx(styles.checkbox, isPending && styles.pending)}
-                onClick={() => handleCompletionClick(module)}
-                {...pressable(() => handleCompletionClick(module), {
-                  label: `Mark ${moduleData.moduleName} complete`,
-                  pressed: false,
-                  focusOnPointer: false,
-                })}
-              />
-            )}
+    <ul className={styles.allModulesDiv} aria-label="Parts of this film">
+      {Object.entries(programVideos).map(([module, moduleData]) => {
+        const isExpanded = expandedModules.includes(module);
+        const Chevron = isExpanded ? ChevronUpIcon : ChevronDownIcon;
 
-            {/* Module name */}
-            <div style={{ fontWeight: "bold" }}>{moduleData.moduleName}</div>
-
-            {/* Expand button */}
-            {expandedModules.includes(module) ? (
-              <ChevronUpIcon className={styles.chevrons} />
-            ) : (
-              <ChevronDownIcon className={styles.chevrons} />
+        return (
+          <li key={module}>
+            <div
+              className={clsx(
+                styles.moduleDiv,
+                selectedModule === module && !isTrailerPlaying && styles.selected,
+              )}
+            >
+              <WatchedToggle
+                programId={programId}
+                module={module}
+                moduleName={moduleData.moduleName}
+                modulesStatus={modulesStatus}
+              />
+              <button
+                type="button"
+                className={styles.expand}
+                aria-expanded={isExpanded}
+                onClick={() => toggleExpanded(module)}
+              >
+                {moduleData.moduleName}
+                <Chevron className={styles.chevrons} aria-hidden />
+              </button>
+            </div>
+            {isExpanded && (
+              <OptionsSelector
+                videoToPlay={videoToPlay}
+                setUserSelectedContent={setUserSelectedContent}
+                programVideos={programVideos}
+                module={module}
+              />
             )}
-          </div>
-          {expandedModules.includes(module) && (
-            <OptionsSelector
-              videoToPlay={videoToPlay}
-              setUserSelectedContent={setUserSelectedContent}
-              programVideos={programVideos}
-              module={module}
-            />
-          )}
-        </React.Fragment>
-      ))}
-    </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 };
 

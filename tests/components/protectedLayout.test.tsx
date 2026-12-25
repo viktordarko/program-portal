@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LoggedInUser, ProgramsOfUser } from "@/interfaces";
+import type { LoggedInUser } from "@/interfaces";
 
 /**
  * The guard's whole job is that nothing downstream mounts before the check passes.
@@ -17,7 +17,6 @@ const userQuery = vi.hoisted(() => ({
   current: {
     user: undefined as LoggedInUser | undefined | null,
     isLoading: false,
-    isUserError: false,
   },
 }));
 
@@ -27,18 +26,9 @@ vi.mock("@/context/useUserQuery", () => ({ useUserQuery: () => userQuery.current
 const { default: ProtectedLayout } = await import("@/components/ProtectedLayout");
 const { useLoggedInUser } = await import("@/context/useLoggedInUser");
 
-const owning = (...programIds: string[]): LoggedInUser["programs"] =>
-  Object.fromEntries(
-    programIds.map((programId) => [
-      programId,
-      { programId, expiryDate: "Lifetime Access" } satisfies ProgramsOfUser,
-    ]),
-  );
+const member = { _id: "member", programs: {} } as LoggedInUser;
 
-const member = (overrides: Partial<LoggedInUser> = {}): LoggedInUser =>
-  ({ isActive: true, programs: owning(), ...overrides }) as LoggedInUser;
-
-const Secret = () => <div data-testid="secret">{useLoggedInUser().isActive ? "in" : "?"}</div>;
+const Secret = () => <div data-testid="secret">{useLoggedInUser()._id}</div>;
 
 /** Reports what the guard handed the page it bounced to. */
 const Landing = () => {
@@ -46,40 +36,37 @@ const Landing = () => {
   return <div data-testid="landing" data-from={state?.from ?? ""} />;
 };
 
-const renderAt = (requiredPrograms?: string[], at = "/secret") =>
+const renderAt = (at = "/secret") =>
   render(
     <MemoryRouter initialEntries={[at]}>
       <Routes>
-        <Route element={<ProtectedLayout requiredPrograms={requiredPrograms} />}>
+        <Route element={<ProtectedLayout />}>
           <Route path="secret" element={<Secret />} />
         </Route>
-        <Route path="/" element={<Landing />} />
-        <Route path="/userprofile" element={<div data-testid="profile" />} />
-        <Route path="/notauthorized" element={<div data-testid="notauthorized" />} />
+        <Route path="/enter" element={<Landing />} />
       </Routes>
     </MemoryRouter>,
   );
 
 beforeEach(() => {
   auth.current = { isAuthenticated: false, auth0Loading: false };
-  userQuery.current = { user: undefined, isLoading: false, isUserError: false };
+  userQuery.current = { user: undefined, isLoading: false };
 });
 afterEach(cleanup);
 
 describe("ProtectedLayout", () => {
-  it("hands the attempted route to the page it bounces to", () => {
-    // Signing in from a guarded route used to land on the landing page and stop there:
-    // by the time the visitor reached a log-in button, the route they wanted was gone.
-    // `useAuth.logIn` reads this back out and sends it to Auth0 as `appState.returnTo`.
-    renderAt(undefined, "/secret?tab=notes");
+  it("hands the attempted route to the door", () => {
+    // A film link opened without a pass used to end on a page that never mentioned the film.
+    // `/enter` reads this back out, for a guest and for `useAuth.logIn` alike.
+    renderAt("/secret?tab=notes");
     expect(screen.getByTestId("landing").dataset.from).toBe("/secret?tab=notes");
   });
 
-  it("renders the route once the member is authenticated and active", () => {
+  it("renders the route once the member is known", () => {
     auth.current = { isAuthenticated: true, auth0Loading: false };
-    userQuery.current = { user: member(), isLoading: false, isUserError: false };
+    userQuery.current = { user: member, isLoading: false };
     renderAt();
-    expect(screen.getByTestId("secret")).toBeTruthy();
+    expect(screen.getByTestId("secret").textContent).toBe("member");
   });
 
   it("holds while Auth0 is still resolving, without redirecting", () => {
@@ -102,48 +89,5 @@ describe("ProtectedLayout", () => {
     renderAt();
     expect(screen.queryByTestId("secret")).toBeNull();
     expect(screen.queryByTestId("landing"), "this is a pending lookup, not a rejection").toBeNull();
-  });
-
-  it("stops waiting and redirects when the user lookup fails", () => {
-    auth.current = { isAuthenticated: true, auth0Loading: false };
-    userQuery.current = { user: undefined, isLoading: false, isUserError: true };
-    renderAt();
-    expect(screen.queryByTestId("secret")).toBeNull();
-    expect(screen.getByTestId("landing"), "an errored lookup must not spin forever").toBeTruthy();
-  });
-
-  it("sends an unconfirmed account to the profile page", () => {
-    auth.current = { isAuthenticated: true, auth0Loading: false };
-    userQuery.current = { user: member({ isActive: false }), isLoading: false, isUserError: false };
-    renderAt();
-    expect(screen.queryByTestId("secret")).toBeNull();
-    expect(screen.getByTestId("profile")).toBeTruthy();
-  });
-
-  describe("requiredPrograms", () => {
-    beforeEach(() => {
-      auth.current = { isAuthenticated: true, auth0Loading: false };
-    });
-
-    it("rejects a member who lacks one of the required programs", () => {
-      userQuery.current = {
-        user: member({ programs: owning("p1") }),
-        isLoading: false,
-        isUserError: false,
-      };
-      renderAt(["p1", "p2"]);
-      expect(screen.queryByTestId("secret")).toBeNull();
-      expect(screen.getByTestId("notauthorized")).toBeTruthy();
-    });
-
-    it("admits a member who holds every required program", () => {
-      userQuery.current = {
-        user: member({ programs: owning("p1", "p2") }),
-        isLoading: false,
-        isUserError: false,
-      };
-      renderAt(["p1", "p2"]);
-      expect(screen.getByTestId("secret")).toBeTruthy();
-    });
   });
 });

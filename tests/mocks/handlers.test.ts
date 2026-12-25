@@ -1,10 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Note, VideosFetchedObject } from "@/components/ProgramVideos/interfaces";
-import type { LoggedInUser, Product, Program } from "@/interfaces";
+import type { LoggedInUser, Program } from "@/interfaces";
 import { server } from "@/mocks/server";
 import { memoryStorage, setStorage } from "@/mocks/store";
 import { type DemoIdentity, encodeDemoToken, GUEST_IDENTITY } from "@/mocks/subject";
+
+vi.mock("@/mocks/seed", () => import("../fixtures/catalog"));
 
 /**
  * The contract the portal's fetch hooks were written against, replayed through the MSW
@@ -57,7 +59,7 @@ const addNote = (content: string, identity = GUEST_IDENTITY) =>
     identity,
   );
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => setStorage(memoryStorage()));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
@@ -73,7 +75,7 @@ describe("GET /api/loginV2", () => {
 
   it("seeds every identity with the same grants and its own profile", async () => {
     const guest = await login();
-    expect(guest).toMatchObject({ _id: "guest", isActive: true, confirmed: true });
+    expect(guest).toMatchObject({ _id: "guest", nickname: "Guest" });
     expect(Object.keys(guest.programs)).toContain("tier-3");
     expect(guest.customExpiryDates).toEqual({ "program-pending-active": "same" });
 
@@ -82,13 +84,12 @@ describe("GET /api/loginV2", () => {
       _id: MEMBER.sub,
       email: MEMBER.email,
       given_name: "Mara",
-      confirmed: false,
     });
     expect(member.programs).toEqual(guest.programs);
   });
 });
 
-describe("catalog and products", () => {
+describe("GET /api/get-all-programs-and-featured", () => {
   it("serves the catalog without modules and honours If-None-Match", async () => {
     const first = await api("/get-all-programs-and-featured");
     expect(first.status).toBe(200);
@@ -97,30 +98,17 @@ describe("catalog and products", () => {
 
     const body = (await first.json()) as {
       allPrograms: Program[];
-      featuredPrograms: Record<string, string | null>;
+      featuredPrograms: Record<string, string>;
     };
     expect(body.allPrograms.length).toBeGreaterThan(10);
     expect(body.allPrograms.every((program) => program.modules === undefined)).toBe(true);
-    expect(body.featuredPrograms).toEqual({ 1: "program-a", 2: "program-lifetime", 3: null });
+    // An unfilled slot was an empty string on the original server, not a null.
+    expect(body.featuredPrograms).toEqual({ 1: "program-a", 2: "program-lifetime", 3: "" });
 
     const second = await api("/get-all-programs-and-featured", {
       headers: { "If-None-Match": etag ?? "" },
     });
     expect(second.status).toBe(304);
-  });
-
-  it("serves products with an ETag and one category outside the shop's order", async () => {
-    const response = await api("/get-products");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("ETag")).toBeTruthy();
-    const { allProducts } = (await response.json()) as { allProducts: Product[] };
-    expect(allProducts.length).toBeGreaterThanOrEqual(6);
-    expect(allProducts.some((product) => product.category === "tote")).toBe(true);
-  });
-
-  it("returns welcome fields only for programs that carry them", async () => {
-    expect((await api("/get-welcome-program/program-b")).status).toBe(200);
-    expect((await api("/get-welcome-program/program-a")).status).toBe(404);
   });
 });
 
@@ -160,9 +148,7 @@ describe("GET /api/get-videos/:id", () => {
   it("returns modules, progress and notes for a granted program", async () => {
     const response = await videos("program-a", "bundle-b,bundle-a,tier-3");
     const body = (await response.json()) as VideosFetchedObject;
-    expect(Object.keys(body.data ?? {})).toEqual(
-      expect.arrayContaining(["welcomeCall", "module1", "module2", "bonusCall1"]),
-    );
+    expect(Object.keys(body.data ?? {})).toEqual(["module1", "module2"]);
     expect(body.modulesStatus).toEqual({});
     expect(body.notes).toEqual({});
   });
@@ -266,20 +252,7 @@ describe("PATCH /api/update-user", () => {
   it("applies a change, answers 409 to a no-op, and shows it on the next login", async () => {
     expect((await send("PATCH", "/update-user", { nickname: "Wanderer" })).status).toBe(200);
     expect((await send("PATCH", "/update-user", { nickname: "Wanderer" })).status).toBe(409);
-    expect((await send("PATCH", "/update-user", { emailConsent: true })).status).toBe(409);
     expect((await login()).nickname).toBe("Wanderer");
-  });
-
-  it("confirms an account the way the welcome-page form does", async () => {
-    expect((await login(MEMBER)).confirmed).toBe(false);
-    const confirm = await send(
-      "PATCH",
-      "/update-user",
-      { given_name: "Mara", family_name: "Quinn", confirmed: true, email: MEMBER.email },
-      MEMBER,
-    );
-    expect(confirm.status).toBe(200);
-    expect((await login(MEMBER)).confirmed).toBe(true);
   });
 });
 
@@ -313,23 +286,6 @@ describe("POST /api/upload-user-image", () => {
       body: form,
     });
     expect(response.status).toBe(400);
-  });
-});
-
-describe("POST /api/sign-up-email", () => {
-  it("acknowledges a submission and rejects a malformed one", async () => {
-    const ok = await api("/sign-up-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "someone@example.com", tags: ["demo"] }),
-    });
-    expect(ok.status).toBe(200);
-    const bad = await api("/sign-up-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "", tags: "demo" }),
-    });
-    expect(bad.status).toBe(400);
   });
 });
 

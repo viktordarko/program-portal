@@ -1,22 +1,74 @@
 /*
- * The seam between the portal's styles and the renderer's.
+ * The seam between this site and the landing-page renderer.
  *
- * The package ships a self-contained baseline scoped to `.fullmode-root`, including its own
- * design tokens and its own display font, which is what a page rendered from a document is
- * meant to look like. Only one token is ours to set: `--fullmode-scroll-offset` is the room the
- * package reserves above any element carrying an `id`, so a "#section" link lands below our
- * sticky header instead of underneath it. It matches the header's padding plus its logo.
- *
- * `:root` raises this to (0,1,1) so it beats the package's own (0,1,0) `.fullmode-root` block
- * whichever order the two stylesheets load in — they live in different lazy chunks, so that
- * order is not ours to rely on.
+ * The package ships a self-contained baseline scoped to `.fullmode-root`, with its own fonts and
+ * sizes. These rules hand it the site's instead. `:root` raises them to (0,1,1), which beats the
+ * package's own (0,1,0) block whichever order the two stylesheets load in: they live in different
+ * lazy chunks, so that order is not ours to rely on.
  */
 :root .fullmode-root {
-  --fullmode-scroll-offset: 4.6rem;
+  --font-main: "Sofia Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-secondary: var(--font-main);
+  --font-button: var(--font-main);
+  --text-font-family: var(--font-main);
+  --text-fluid-body: clamp(1.05rem, 0.98rem + 0.35vw, 1.3rem);
+
+  /* The room kept above a "#section" target, so it lands below the sticky header. */
+  --fullmode-scroll-offset: calc(var(--header-height) + 0.6rem);
 }
 
-@media (max-width: 700px) {
-  :root .fullmode-root {
-    --fullmode-scroll-offset: 4rem;
+/* The package's buttons drop the browser's focus ring without drawing one of their own. */
+.fullmode-root button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* A finger needs more than the 37px the package gives the sound button on a phone. */
+.fullmode-root .g-icon-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+/* Running type holds still under the pointer, and for anyone who asked for less motion. */
+.fullmode-root .rfm-marquee-container:hover .rfm-marquee {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullmode-root .rfm-marquee,
+  .fullmode-root .rfm-initial-child-container {
+    animation-play-state: paused !important;
   }
+
+  .fullmode-root h2 {
+    animation: none;
+  }
+}
+
+/* The hint under a wheel or a pile of cards is set in Helvetica by the package. */
+.fullmode-root div:has(> svg) + h2 {
+  font-family: var(--font-main);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The caption and the link under a wheel: the package sets both small, and in a face it does not ship. */
+:root .fullmode-root .g-flex-centered-column > p {
+  margin: 0.75rem auto 1rem;
+  padding-inline: var(--page-gutter);
+  font-family: var(--font-main);
+  font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+:root .fullmode-root .g-flex-centered-column + a > span {
+  padding: 0.8em 1.4em;
+  font-size: 1.05rem !important;
+  font-weight: 700;
+  line-height: 1.2;
 }

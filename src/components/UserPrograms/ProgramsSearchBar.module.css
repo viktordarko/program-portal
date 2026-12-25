@@ -1,0 +1,12 @@
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  width: 100%;
+}
+
+.kind {
+  color: var(--color-text-muted);
+}

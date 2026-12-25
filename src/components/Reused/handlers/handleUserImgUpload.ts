@@ -1,82 +1,53 @@
 import { toast } from "react-toastify";
 
-import { AUTH_FAILURE_MESSAGE } from "@/utilities/auth";
+import { ApiError, apiJson, errorMessage } from "@/utilities/api";
+import type { GetAccessTokenSilently } from "@/utilities/auth";
 import { createErrorToastOptions, createSuccessToastOptions } from "@/utilities/toastOptions";
-
-import { parseJson } from "./apiHandlers";
 
 interface UploadImageResponse {
   imageUrl?: string;
   message?: string;
-  error?: string;
 }
 
+/** Resolves to the picture to save: the new one, or the original when the upload failed. */
 export const handleUserImgUpload = async (
   originalFile: string,
   newFile: File | null,
   folder: string,
   toastMessage: string,
-  accessToken: string,
+  getAccessTokenSilently: GetAccessTokenSilently,
 ) => {
-  if (!newFile) {
-    return originalFile;
-  }
+  if (!newFile) return originalFile;
+
   const toastId = toast.loading(toastMessage);
   try {
-    const formData = new FormData();
-    formData.append("file", newFile);
-    formData.append("cloudinaryFolder", folder);
+    const form = new FormData();
+    form.append("file", newFile);
+    form.append("cloudinaryFolder", folder);
 
-    const uploadResponse = await fetch(
-      `${import.meta.env.VITE_BACKEND_URL}/api/upload-user-image`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: formData,
-      },
+    const { imageUrl, message } = await apiJson<UploadImageResponse>("upload-user-image", {
+      method: "POST",
+      form,
+      getAccessTokenSilently,
+    });
+    toast.update(
+      toastId,
+      createSuccessToastOptions({ message: message ?? "Image uploaded.", autoClose: 2000 }),
     );
-    if (uploadResponse.status === 401) {
-      throw new Error(AUTH_FAILURE_MESSAGE);
-    }
-    const responseData = await parseJson<UploadImageResponse>(uploadResponse);
-
-    if (uploadResponse.status === 200) {
-      toast.update(
-        toastId,
-        createSuccessToastOptions({
-          message: responseData.message ?? "Image uploaded.",
-          autoClose: 2000,
-        }),
-      );
-      return responseData.imageUrl ?? originalFile;
-    }
-    const errorMessage = responseData.error ?? responseData.message ?? "Failed to upload image";
-    throw new Error(errorMessage);
+    return imageUrl ?? originalFile;
   } catch (error) {
-    if (error instanceof Error && error.message === AUTH_FAILURE_MESSAGE) {
-      toast.update(
-        toastId,
-        createErrorToastOptions({
-          message: error.message,
-          autoClose: false,
-          closeButton: true,
-        }),
-      );
-      throw error;
-    }
-
+    const isSignedOut = error instanceof ApiError && error.status === 401;
+    const reason = errorMessage(error);
     toast.update(
       toastId,
       createErrorToastOptions({
-        message: `An error occurred while uploading the image: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        message: isSignedOut ? reason : `The image could not be uploaded: ${reason}`,
         autoClose: false,
         closeButton: true,
       }),
     );
+    // Without a session the profile edit that follows would fail too, so stop here.
+    if (isSignedOut) throw error;
     return originalFile;
   }
 };

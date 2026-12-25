@@ -1,0 +1,40 @@
+.block {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.credits {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.12;
+  text-transform: uppercase;
+  text-wrap: pretty;
+}
+
+.credit {
+  margin-right: 0.5em;
+  font: inherit;
+}
+
+/* On a poster the role is set at half the height of the name, in the same line. */
+.role {
+  font-family: inherit;
+  font-size: 0.58em;
+  font-weight: 400;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.licence {
+  max-width: 75ch;
+  color: var(--color-text-muted);
+
+  a {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

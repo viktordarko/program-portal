@@ -2,13 +2,11 @@ import { clsx } from "clsx";
 import React from "react";
 
 import { Button } from "@/components/Reused/atoms";
-import { handleVideoStatus } from "@/components/Reused/handlers";
-import { BlankCheckboxIcon, CheckedCheckboxIcon, PlayCircleIcon } from "@/utilities/icons";
+import { PlayCircleIcon } from "@/utilities/icons";
 import { orDefault } from "@/utilities/orDefault";
-import { pressable } from "@/utilities/pressable";
 
-import { useEditModulesStatus } from "../hooks/useEditModulesStatus";
 import { ModuleButtonsProps } from "../interfaces";
+import WatchedToggle from "../WatchedToggle";
 import styles from "./ModuleButtons.module.css";
 
 const ModuleButtons = ({
@@ -20,27 +18,13 @@ const ModuleButtons = ({
   videoToPlay,
   isTrailerPlaying,
 }: ModuleButtonsProps) => {
-  const { editModulesStatus, isPending } = useEditModulesStatus({
-    programId,
-  });
-
-  const handleCompletionClick = (module: string) => {
-    if (!isPending) {
-      handleVideoStatus({
-        module,
-        modulesStatus,
-        editModulesStatus,
-        programId,
-      });
-    }
-  };
-
   return (
     <div className={styles.buttonsDiv}>
       {Object.entries(programVideos).map(([module, moduleData]) => (
         <React.Fragment key={module}>
           <div className={"g-flex-row-centered"}>
             <Button
+              aria-pressed={!isTrailerPlaying && selectedModule === module}
               className={clsx(
                 styles.programsButton,
                 !isTrailerPlaying && selectedModule === module && styles.selected,
@@ -57,36 +41,22 @@ const ModuleButtons = ({
               {moduleData.moduleName}
             </Button>
 
-            {modulesStatus && modulesStatus[module] ? (
-              <CheckedCheckboxIcon
-                size={"1.3em"}
-                onClick={() => handleCompletionClick(module)}
-                style={{ cursor: isPending ? "not-allowed" : "pointer" }}
-                {...pressable(() => handleCompletionClick(module), {
-                  label: `Mark ${moduleData.moduleName} incomplete`,
-                  pressed: true,
-                  focusOnPointer: false,
-                })}
-              />
-            ) : (
-              <BlankCheckboxIcon
-                size={"1.3em"}
-                onClick={() => handleCompletionClick(module)}
-                style={{ cursor: isPending ? "not-allowed" : "pointer" }}
-                {...pressable(() => handleCompletionClick(module), {
-                  label: `Mark ${moduleData.moduleName} complete`,
-                  pressed: false,
-                  focusOnPointer: false,
-                })}
-              />
-            )}
+            <WatchedToggle
+              programId={programId}
+              module={module}
+              moduleName={moduleData.moduleName}
+              modulesStatus={modulesStatus}
+            />
           </div>
-          {(programVideos[selectedModule]?.videos.length ?? 0) > 0 && (
+          {/* A part with one video is the button above. */}
+          {(programVideos[selectedModule]?.videos.length ?? 0) > 1 && (
             <div className={styles.videosTitlesContainer}>
               {module === selectedModule &&
                 !isTrailerPlaying &&
                 moduleData.videos.map((videoInModule) => (
-                  <div
+                  <button
+                    type="button"
+                    aria-pressed={videoInModule.url === videoToPlay && !isTrailerPlaying}
                     className={clsx(
                       "g-flex-row-centered",
                       styles.videoOptionRow,
@@ -100,11 +70,9 @@ const ModuleButtons = ({
                       }));
                     }}
                   >
-                    <div className={styles.smallIcon}>
-                      <PlayCircleIcon />
-                    </div>
+                    <PlayCircleIcon className={styles.smallIcon} aria-hidden />
                     {videoInModule.videoName ? videoInModule.videoName : "Video"}
-                  </div>
+                  </button>
                 ))}
             </div>
           )}
