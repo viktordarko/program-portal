@@ -34,9 +34,17 @@ const Header = () => {
           setIsVisible(false);
         }
       };
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key !== "Escape") return;
+        setIsVisible(false);
+        // The menu, and whatever was focused in it, is about to go.
+        iconRef.current?.focus();
+      };
       document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleEscape);
       return () => {
         document.removeEventListener("mousedown", handleClickOutside);
+        document.removeEventListener("keydown", handleEscape);
       };
     }
     // oxlint-disable-next-line unicorn/no-useless-undefined -- explicit for consistent-return: useEffect distinguishes a cleanup fn from undefined
@@ -44,7 +52,7 @@ const Header = () => {
   }, [isMobile, isVisible]);
 
   return (
-    <nav className={styles.wrapper}>
+    <header className={styles.wrapper}>
       <Container
         isMobile={isMobile}
         handleMenuClick={handleMenuClick}
@@ -52,7 +60,7 @@ const Header = () => {
         isVisible={isVisible}
       />
       {isMobile && isVisible && <MobileMenu handleMenuClick={handleMenuClick} menuRef={menuRef} />}
-    </nav>
+    </header>
   );
 };
 

@@ -1,27 +1,50 @@
-import { DESKTOP_MEDIA_QUERY, FullModePage } from "@viktordarko/fullmode-renderer";
+import {
+  type AppActionHandler,
+  DESKTOP_MEDIA_QUERY,
+  FullModePage,
+} from "@viktordarko/fullmode-renderer";
+import { useCallback, useMemo } from "react";
 import { useParams } from "react-router-dom";
 
 import Loader from "@/components/Reused/Loader";
 import { useMediaQueryString } from "@/hooks/useMediaQuery";
+import { useWatchFilm } from "@/hooks/useWatchFilm";
 
-import { isLandingSlug } from "./content";
 import { useLandingContent } from "./hooks/useLandingContent";
 import LandingNotFound from "./LandingNotFound";
+import { isLandingSlug } from "./pages";
 import ProgramMeta from "./ProgramMeta";
 import styles from "./styles/LandingPage.module.css";
 
 const LandingPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const isKnown = isLandingSlug(slug);
-  const { data, isLoading } = useLandingContent(isKnown ? slug : "program-a");
+  const known = isLandingSlug(slug) ? slug : null;
+  const { data, isLoading } = useLandingContent(known);
 
-  // `useMediaQueryString` and `useLandingContent` must run on every render, so the unknown-slug
-  // branch comes after the hooks rather than before them.
+  const watch = useWatchFilm();
   const isDesktop = useMediaQueryString(DESKTOP_MEDIA_QUERY);
+  const prefersStillness = useMediaQueryString("(prefers-reduced-motion: reduce)");
 
-  if (!isKnown) return <LandingNotFound />;
+  // The renderer redraws when the document changes identity, so keep each version of it stable.
+  const document = useMemo(
+    () =>
+      data && prefersStillness && data.quietStructure
+        ? { ...data, structure: data.quietStructure }
+        : data,
+    [data, prefersStillness],
+  );
 
-  if (isLoading || !data) {
+  // The one thing a page asks of the app: play this film.
+  const onAppAction = useCallback<AppActionHandler>(
+    (name, value) => {
+      if (name === "watch" && value) watch(value);
+    },
+    [watch],
+  );
+
+  if (!known) return <LandingNotFound />;
+
+  if (isLoading || !document) {
     return (
       <div className={styles.wrapper}>
         <Loader />
@@ -31,14 +54,19 @@ const LandingPage = () => {
 
   return (
     <div className={styles.wrapper}>
-      <ProgramMeta programName={data.programName} programImage={data.bannerImg} />
+      <ProgramMeta
+        programName={document.programName}
+        description={document.description}
+        programImage={document.bannerImg}
+      />
       <FullModePage
-        data={data}
-        // Both halves matter: the query decides where the CSS switches, and the flag is what the
-        // document opts in with. It must never arrive as `undefined` — the renderer treats that
-        // as "viewport not resolved yet" and draws nothing — which is why the content loader
-        // defaults it rather than passing documents straight through.
-        isDesktopCompatible={isDesktop && data.desktopCompatible}
+        // Every page starts from its own first paint: the renderer otherwise keeps the last page up
+        // while the next one loads, under the new page's title.
+        key={document._id}
+        data={document}
+        // Never `undefined`: the renderer reads that as "viewport not known yet" and draws nothing.
+        isDesktopCompatible={isDesktop && document.desktopCompatible}
+        onAppAction={onAppAction}
       />
     </div>
   );

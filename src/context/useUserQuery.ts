@@ -1,69 +1,39 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { toast } from "react-toastify";
 
-import { parseJson } from "@/components/Reused/handlers/apiHandlers";
 import type { LoggedInUser } from "@/interfaces";
+import { apiJson } from "@/utilities/api";
+import type { GetAccessTokenSilently } from "@/utilities/auth";
 
-import { handleMembershipLevel } from "./handleMembershipLevel";
 import { useAuth } from "./useAuth";
 
-const fetchUser = async (accessToken: string): Promise<LoggedInUser | null> => {
-  const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/loginV2`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(response.statusText || response.status.toString());
-  }
-
-  const { user } = await parseJson<{ user: LoggedInUser }>(response);
-
-  const userLevel = handleMembershipLevel({
-    userPrograms: user.programs ?? {},
-  });
-  return { ...user, userLevel };
+const fetchUser = async (getAccessTokenSilently: GetAccessTokenSilently): Promise<LoggedInUser> => {
+  const { user } = await apiJson<{ user: LoggedInUser }>("loginV2", { getAccessTokenSilently });
+  return user;
 };
 
-export const useUserQuery = () => {
+/**
+ * The signed-in member. `throwOnError` is for a page that cannot render without them; the header
+ * and other bystanders leave it off and simply show less.
+ */
+export const useUserQuery = ({ throwOnError = false }: { throwOnError?: boolean } = {}) => {
   const { isAuthenticated, getAccessTokenSilently, auth0User } = useAuth();
   const queryClient = useQueryClient();
 
+  // One member's record must not outlive their session in this tab.
   useEffect(() => {
-    const queries = queryClient.getQueriesData({ queryKey: ["user"] });
-    queries.forEach(([queryKey]) => {
-      const userId = queryKey[1];
-      if (userId !== auth0User?.sub) {
-        queryClient.removeQueries({ queryKey });
-      }
+    queryClient.removeQueries({
+      queryKey: ["user"],
+      predicate: ({ queryKey }) => queryKey[1] !== auth0User?.sub,
     });
   }, [auth0User?.sub, queryClient]);
 
-  const { data, isLoading, isError } = useQuery<LoggedInUser | null>({
+  const { data, isLoading } = useQuery({
     queryKey: ["user", auth0User?.sub],
-    queryFn: async () => {
-      try {
-        const accessToken = await getAccessTokenSilently();
-        return await fetchUser(accessToken);
-      } catch (err) {
-        toast.error(
-          `Failed to load user data: ${err instanceof Error ? err.message : "Unknown error"}`,
-        );
-
-        throw err;
-      }
-    },
+    queryFn: () => fetchUser(getAccessTokenSilently),
     enabled: isAuthenticated && !!auth0User, // Only fetch when authenticated
+    throwOnError,
   });
 
-  return {
-    isLoading,
-    user: data,
-    // Surfaced so a route guard can stop waiting on a lookup that will never resolve.
-    isUserError: isError,
-  };
+  return { isLoading, user: data };
 };

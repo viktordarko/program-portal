@@ -1,7 +1,12 @@
+/* Lights down: the still behind the player is only a glow at its edges. */
 .wrapper {
-  composes: g-flex-row-centered from global;
+  display: grid;
+  min-height: 60vh;
   background:
-    linear-gradient(to bottom, var(--theme-bg), var(--theme-surface-overlay) 50%, var(--theme-bg)),
-    var(--background-image) no-repeat center/cover;
-  min-height: 50vh;
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--theme-bg) 78%, transparent),
+      var(--theme-bg) 75%
+    ),
+    var(--background-image) no-repeat center top / cover;
 }

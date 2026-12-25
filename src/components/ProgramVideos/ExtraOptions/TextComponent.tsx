@@ -12,7 +12,7 @@ const TextComponent = ({ text }: { text: string }) => {
 
   return (
     <div className={styles.container}>
-      {resolvedTitle && <h1 className={styles.title}>{resolvedTitle}</h1>}
+      {resolvedTitle && <h2 className={styles.title}>{resolvedTitle}</h2>}
       {resolvedBody && resolvedBody.length > 5 && <RichTextDisplay body={resolvedBody} />}
     </div>
   );

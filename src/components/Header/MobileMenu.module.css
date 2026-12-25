@@ -1,24 +1,18 @@
-@keyframes fadeIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-100%);
-  }
-
-  100% {
-    opacity: 0.98;
-    transform: translateY(0);
-  }
+.menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  padding: 0.5rem var(--page-gutter) 1.5rem;
+  background-color: var(--background-color-dark);
+  border-bottom: 1px solid var(--hairline);
+  animation: unroll 0.2s ease-out;
 }
 
-.menu {
-  composes: g-flex-column-centered from global;
-  position: absolute;
-  left: 0;
-  width: 100%;
-  min-width: fit-content;
-  background-color: var(--color-text-secondary);
-  z-index: 3;
-  border-radius: 0 0 10% 10%;
-  padding: 1em 0;
-  animation: fadeIn 0.3s ease-in forwards;
+@keyframes unroll {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
 }

@@ -1,66 +1,28 @@
-.statusContainer {
+.stubs {
   display: flex;
-  justify-content: center;
-  margin: 2rem 0;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-.statusCard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.5rem;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
-  border: 2px solid var(--membership-color);
-  border-radius: 5dvw;
-  backdrop-filter: blur(10px);
-  width: fit-content;
-  gap: 5rem;
-}
-
-.membershipName {
-  margin: 0;
-  font-size: 1.1em;
-  font-weight: 600;
-  color: var(--membership-color);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-.colorIndicator {
-  border-radius: 50%;
+/* A torn ticket: the punched edge is a row of circles cut out of the left side. */
+.stub {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.9rem 1.5rem 1rem 1.75rem;
+  color: var(--color-text);
   background-color: var(--membership-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: black;
-  font-size: 1.3em;
-  width: 1.6em;
-  height: 1.6em;
+  mask: radial-gradient(circle at 0 50%, transparent 0.28rem, #000000 0.3rem) 0 0 / 100% 0.9rem;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.05);
-  }
+.label {
+  color: inherit;
 }
 
-@media (max-width: 768px) {
-  .statusCard {
-    padding: 1rem;
-    width: unset;
-  }
-
-  .membershipName {
-    font-size: 1em;
-  }
-
-  .colorIndicator {
-    font-size: 0.8em;
-    width: 1.6em;
-    height: 1.6em;
-  }
+.name {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: inherit;
 }

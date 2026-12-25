@@ -6,12 +6,8 @@ import { PersonOutlineIcon } from "@/utilities/icons";
 import styles from "./Profile.module.css";
 const Profile = ({ loggedInUser }: { loggedInUser: LoggedInUser }) => {
   return (
-    <Link className={styles.link} to="/userprofile">
-      {loggedInUser.picture ? (
-        <img src={loggedInUser.picture} alt={loggedInUser.nickname} />
-      ) : (
-        <PersonOutlineIcon />
-      )}
+    <Link className={styles.link} to="/userprofile" aria-label="Your profile">
+      {loggedInUser.picture ? <img src={loggedInUser.picture} alt="" /> : <PersonOutlineIcon />}
     </Link>
   );
 };

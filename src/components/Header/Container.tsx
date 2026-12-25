@@ -1,7 +1,6 @@
-import { HashLink } from "react-router-hash-link";
+import { Link } from "react-router-dom";
 
-import { asset } from "@/config/cloudinary";
-import { site } from "@/config/site";
+import Wordmark from "@/components/Reused/atoms/Wordmark";
 import { HeaderMenuProps } from "@/interfaces";
 
 import styles from "./Container.module.css";
@@ -15,11 +14,17 @@ const Container = ({ handleMenuClick, iconRef, isVisible, isMobile }: HeaderMenu
       {isMobile && (
         <MobileMenuIcon handleMenuClick={handleMenuClick} iconRef={iconRef} isVisible={isVisible} />
       )}
-      <HashLink smooth to="/#top">
-        <img src={asset(site.assets.logoSquare, "smallLogo")} alt={`${site.name} logo`} />
-      </HashLink>
-      {!isMobile && <Sections />}
-      <LogInSection />
+      <Link to="/" className={styles.home}>
+        <Wordmark />
+      </Link>
+      {!isMobile && (
+        <nav className={styles.sections} aria-label="Main">
+          <Sections />
+        </nav>
+      )}
+      <div className={styles.account}>
+        <LogInSection />
+      </div>
     </div>
   );
 };

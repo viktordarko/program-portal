@@ -1,8 +1,23 @@
 .wrapper {
-  composes: g-flex-column-centered from global;
   box-sizing: border-box;
-  align-items: initial;
+  display: grid;
+  gap: 1.5rem;
   width: 100%;
-  max-width: 100vw;
-  padding: 2% 5%;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--page-gutter) 5rem;
+}
+
+.heading {
+  display: grid;
+  gap: 0.5rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.summary {
+  max-width: 68ch;
+  color: var(--color-text-muted);
 }

@@ -2,7 +2,6 @@ import { clsx } from "clsx";
 import { useState } from "react";
 
 import { LoggedInUser } from "@/interfaces";
-import { pressable } from "@/utilities/pressable";
 
 import { NeonContainer } from "../Reused/atoms";
 import Loader from "../Reused/Loader";
@@ -35,20 +34,22 @@ const ProgramDetails = ({ loggedInUser }: { loggedInUser: LoggedInUser }) => {
   return (
     <NeonContainer wider>
       <div className="g-buttons-container">
-        <h3
+        <button
+          type="button"
+          aria-pressed={showCurrentPrograms}
           onClick={() => setshowCurrentPrograms(true)}
           className={clsx(styles.subtitle, showCurrentPrograms && styles.active)}
-          {...pressable(() => setshowCurrentPrograms(true), { pressed: showCurrentPrograms })}
         >
-          CURRENT PROGRAMS
-        </h3>
-        <h3
+          Current
+        </button>
+        <button
+          type="button"
+          aria-pressed={!showCurrentPrograms}
           onClick={() => setshowCurrentPrograms(false)}
           className={clsx(styles.subtitle, !showCurrentPrograms && styles.active)}
-          {...pressable(() => setshowCurrentPrograms(false), { pressed: !showCurrentPrograms })}
         >
-          PAST PROGRAMS
-        </h3>
+          Ended
+        </button>
       </div>
       {showCurrentPrograms ? (
         <>
@@ -59,10 +60,10 @@ const ProgramDetails = ({ loggedInUser }: { loggedInUser: LoggedInUser }) => {
             <ComboDiv key={combo._id} combo={combo} renderToggle />
           ))}
           {nonExpiredPrograms.map((program) => (
-            <ProgramItem key={program._id} program={program} mainClass="lifetime" />
+            <ProgramItem key={program._id} program={program} />
           ))}
           {lifetimeAccessPrograms.map((program) => (
-            <ProgramItem key={program._id} program={program} mainClass="lifetimeChild" />
+            <ProgramItem key={program._id} program={program} />
           ))}
         </>
       ) : (
@@ -74,7 +75,7 @@ const ProgramDetails = ({ loggedInUser }: { loggedInUser: LoggedInUser }) => {
             <ComboDiv key={combo._id} combo={combo} renderToggle />
           ))}
           {expiredPrograms.map((program) => (
-            <ProgramItem key={program._id} program={program} mainClass="expired" />
+            <ProgramItem key={program._id} program={program} />
           ))}
         </>
       )}

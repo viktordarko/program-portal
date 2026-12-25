@@ -40,7 +40,7 @@ const FileInputWithPreview = ({
     <div className={styles.container}>
       <div className="g-flex-row-centered">
         <label className={styles.label} htmlFor={id}>
-          Profile Picture :
+          Profile picture
         </label>
         {defaultValue ? (
           <img src={defaultValue} alt="User's current profile picture" style={{ height: "50px" }} />
@@ -71,12 +71,12 @@ const FileInputWithPreview = ({
         )}
       />
       <div className={clsx("g-flex-row-centered", styles.responsive)}>
-        <Button type="button" onClick={pickImageHandler} withTheme theme="light">
-          Choose New Image
+        <Button type="button" onClick={pickImageHandler} withTheme>
+          Choose a new picture
         </Button>
         {imagePreviewUrl && defaultValue !== imagePreviewUrl && (
           <div className="g-flex-row-centered">
-            <label className={styles.label}>Preview:</label>
+            <span className={styles.label}>Preview</span>
             <img
               src={imagePreviewUrl}
               alt="Preview of uploaded image"

@@ -1,78 +1,115 @@
-import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { MEMBERSHIPS_CONFIG } from "@/config/membershipTiers";
+import { site } from "@/config/site";
 import { useLoggedInUser } from "@/context/useLoggedInUser";
+import { useAllPrograms } from "@/hooks/useAllPrograms";
+import { matchesSearch } from "@/utilities/search";
 
-import { ValidProgram } from "../Reused/handlers/programProcessing";
+import { handleFilterAndSortValidPrograms } from "../Reused/handlers";
 import Loader from "../Reused/Loader";
+import Breadcrumb from "./Breadcrumb";
 import ChooseMembership from "./ChooseMembership";
 import useAvailablePrograms from "./hooks/useAvailablePrograms";
-import { useFilteredPrograms } from "./hooks/useFilteredPrograms";
 import styles from "./index.module.css";
 import NoPrograms from "./NoPrograms";
 import ProgramsGrid from "./ProgramsGrid";
 import ProgramsSearchBar from "./ProgramsSearchBar";
 
+/**
+ * My films: every shelf, one collection (`?combo=`) or the answer to a search (`?q=`). The address
+ * holds the state, so all three can be shared, reloaded and left with the back button.
+ */
 const UserPrograms = () => {
   const loggedInUser = useLoggedInUser();
+  const { allPrograms: catalogue } = useAllPrograms();
   const [searchParams] = useSearchParams();
-  const comboParam = searchParams.get("combo");
+  const search = searchParams.get("q")?.trim() ?? "";
 
-  const { sortedParentPrograms, sortedAllValidProgramInfo } = useAvailablePrograms({
+  const { sortedParentPrograms, sortedAllValidProgramInfo, terms } = useAvailablePrograms({
     loggedInUser,
   });
-  const { filteredPrograms, setSearchResults, resetSearch } = useFilteredPrograms(
-    sortedAllValidProgramInfo ?? {},
-    comboParam,
-  );
 
-  // Memoize filtered non-expired programs for SearchBar
-  const nonExpiredPrograms = useMemo(() => {
-    if (!sortedAllValidProgramInfo) return {};
-    const nonExpired: Record<string, ValidProgram> = {};
-    for (const [key, program] of Object.entries(sortedAllValidProgramInfo)) {
-      if (!program.isExpired) {
-        nonExpired[key] = program;
-      }
-    }
-    return nonExpired;
-  }, [sortedAllValidProgramInfo]);
-
-  if (!sortedAllValidProgramInfo || !sortedParentPrograms) {
+  if (!catalogue || !sortedAllValidProgramInfo || !sortedParentPrograms || !terms) {
     return <Loader />;
   }
 
-  if (
-    !loggedInUser.programs ||
-    Object.keys(loggedInUser.programs).length === 0 ||
-    Object.keys(sortedParentPrograms).length === 0
-  ) {
+  const collection = sortedAllValidProgramInfo[searchParams.get("combo") ?? ""];
+  const context = { catalogue, terms };
+
+  const renderPage = () => {
+    if (search) {
+      const found = Object.values(sortedAllValidProgramInfo).filter((program) =>
+        matchesSearch(program, search),
+      );
+      return (
+        <>
+          <header className={styles.heading}>
+            <Breadcrumb trail={[]} current="Search" />
+            <h1>Results for “{search}”</h1>
+          </header>
+          {found.some(({ availability }) => availability !== "Unavailable") ? (
+            <ProgramsGrid programs={found} {...context} />
+          ) : (
+            <p className={styles.summary}>No film, director or series matches “{search}”.</p>
+          )}
+        </>
+      );
+    }
+
+    if (collection) {
+      // Nearest first, and it ends with the pass, which the shelves already show as a ticket.
+      const trail = (collection.isIncludedOnCombo ?? [])
+        .filter((id) => !MEMBERSHIPS_CONFIG[id])
+        .toReversed()
+        .flatMap((id) => catalogue[id] ?? []);
+      const contents = handleFilterAndSortValidPrograms(
+        sortedAllValidProgramInfo,
+        collection.programs ?? [],
+      );
+      return (
+        <>
+          <header className={styles.heading}>
+            <Breadcrumb trail={trail} current={collection.name} />
+            <h1>{collection.name}</h1>
+            {collection.summary && <p className={styles.summary}>{collection.summary}</p>}
+          </header>
+          <ProgramsGrid programs={Object.values(contents)} {...context} />
+        </>
+      );
+    }
+
     return (
-      <div className={styles.wrapper}>
-        <NoPrograms />
-      </div>
-    );
-  }
-  return (
-    <div className={styles.wrapper}>
-      <ProgramsSearchBar
-        sortedAllValidProgramInfo={nonExpiredPrograms}
-        setSearchResults={setSearchResults}
-        resetSearch={resetSearch}
-      />
-      {Object.keys(filteredPrograms).length <= 0 ? (
+      <>
+        <h1>My films</h1>
         <ChooseMembership
           sortedParentPrograms={sortedParentPrograms}
           sortedAllValidProgramInfo={sortedAllValidProgramInfo}
-          membershipLevel={loggedInUser.userLevel}
-          userPrograms={loggedInUser.programs}
+          {...context}
         />
+      </>
+    );
+  };
+
+  const title = search ? `Results for “${search}”` : (collection?.name ?? "My films");
+
+  return (
+    <div className={styles.wrapper}>
+      <title>{`${title} | ${site.name}`}</title>
+      {Object.keys(sortedParentPrograms).length === 0 ? (
+        <>
+          <h1>My films</h1>
+          <NoPrograms />
+        </>
       ) : (
-        <ProgramsGrid
-          filteredPrograms={filteredPrograms}
-          resetSearch={resetSearch}
-          optionalId={sortedAllValidProgramInfo[comboParam ?? ""]?.name}
-        />
+        <>
+          <ProgramsSearchBar
+            programs={sortedAllValidProgramInfo}
+            catalogue={catalogue}
+            search={search}
+          />
+          {renderPage()}
+        </>
       )}
     </div>
   );

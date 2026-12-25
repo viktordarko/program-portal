@@ -6,39 +6,20 @@ import { CompletedButtonProps } from "../interfaces";
 import styles from "./CompletedButton.module.css";
 
 const CompletedButton = ({ modulesStatus, programId, module }: CompletedButtonProps) => {
-  const { editModulesStatus, isPending } = useEditModulesStatus({
-    programId,
-  });
+  const { editModulesStatus, isPending } = useEditModulesStatus({ programId });
 
-  let currentModuleStatus;
-
-  if (modulesStatus) {
-    currentModuleStatus = modulesStatus[module];
-  }
-
-  let completedButtonText;
-
-  if (currentModuleStatus === true) {
-    completedButtonText = "Module Completed!";
-  } else if (!currentModuleStatus) {
-    completedButtonText = "Mark Module as Completed";
-  }
   return (
     <Button
       className={styles.completedButton}
+      // Not `disabled`: that would drop keyboard focus to the page on every save.
+      aria-disabled={isPending}
       onClick={() => {
-        handleVideoStatus({
-          module,
-          modulesStatus,
-          editModulesStatus,
-          programId,
-          setTrue: true,
-        });
+        if (isPending) return;
+        handleVideoStatus({ module, modulesStatus, editModulesStatus, programId });
       }}
-      disabled={completedButtonText === "Module Completed!" || isPending}
       type="button"
     >
-      {completedButtonText}
+      {modulesStatus?.[module] ? "Watched (undo)" : "Mark as watched"}
     </Button>
   );
 };

@@ -1,6 +1,5 @@
 .notesDiv {
-  composes: g-flex-column-centered from global;
-  width: 100%;
-  line-height: 2em;
-  text-shadow: var(--theme-text-shadow, 0 0 20px rgba(255, 255, 255, 0.6));
+  display: grid;
+  gap: 0.75rem;
+  max-width: 60rem;
 }

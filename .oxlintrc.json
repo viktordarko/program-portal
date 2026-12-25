@@ -39,7 +39,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css", "*/css", "*/css/*"]
+        "allow": ["**/*.css", "*/css", "*/css/*", "@fontsource-variable/*"]
       }
     ],
     "max-lines": "off",
@@ -80,15 +80,7 @@
     "unicorn/prefer-global-this": "off",
     "unicorn/prefer-includes": "warn"
   },
-  "ignorePatterns": [
-    "dist",
-    "public",
-    "backups",
-    "node_modules",
-    "Archive/**",
-    "**/*.mjs",
-    ".netlify/**"
-  ],
+  "ignorePatterns": ["dist", "public", "node_modules", "**/*.mjs", ".netlify/**"],
   "overrides": [
     {
       "files": ["tests/**", "vitest.config.ts"],

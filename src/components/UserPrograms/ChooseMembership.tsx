@@ -1,158 +1,99 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
-import { ValidProgram } from "@/components/Reused/handlers/programProcessing";
-import {
-  getIndependentMemberships,
-  getTieredMemberships,
-  MEMBERSHIPS_CONFIG,
-} from "@/config/membershipTiers";
-import { cssVars } from "@/utilities/cssVars";
+import type {
+  AvailableProgramsResult,
+  ValidProgram,
+} from "@/components/Reused/handlers/programProcessing";
+import { MEMBERSHIPS_CONFIG } from "@/config/membershipTiers";
+import type { Program } from "@/interfaces";
 
+import CardGrid from "./CardGrid";
 import styles from "./ChooseMembership.module.css";
-import { useMembershipsInfo } from "./helpers/getMembershipsInfo";
-import { MembershipsAndProgramsProps } from "./interfaces";
+import type { ShelfContext } from "./interfaces";
 import MembershipStatusUI from "./MembershipStatusUI";
-import ProgramHOC from "./ProgramHOC";
-import ProgramsGrid from "./ProgramsGrid";
+
+interface Shelf {
+  title: string;
+  note?: string;
+  large?: boolean;
+  /** The heading already says how long these last. */
+  sameTerm?: boolean;
+  programs: Program[];
+}
+
+const isPass = ({ _id }: Program) => Boolean(MEMBERSHIPS_CONFIG[_id]);
+
+const isPlayable = ({ film, availability }: ValidProgram) =>
+  film !== undefined && availability !== "Coming Soon";
+
+/** The engine's output, sorted into the shelves a member looks for. */
+const buildShelves = (
+  valid: Record<string, ValidProgram>,
+  owned: Record<string, ValidProgram>,
+): Shelf[] => {
+  const all = Object.values(valid).filter((program) => program.availability !== "Unavailable");
+  const open = all.filter((program) => !program.isExpired);
+
+  /** Reached without any pass that is still running: held directly, or kept from one that ended. */
+  const standsAlone = ({ _id, isIncludedOnCombo: chain = [] }: ValidProgram) =>
+    Boolean(owned[_id]) || !chain.some((id) => owned[id] && !owned[id].isExpired);
+
+  return [
+    {
+      title: "Showing now",
+      large: true,
+      programs: open.filter((p) => p.film && p.availability === "Now Playing"),
+    },
+    { title: "Directors", programs: open.filter((p) => p.collection === "director") },
+    { title: "Seasons", programs: open.filter((p) => p.collection === "season") },
+    {
+      title: "Yours to keep",
+      sameTerm: true,
+      note: "These do not depend on a pass. You were given them, or a ticket left them behind.",
+      programs: open.filter((p) => isPlayable(p) && standsAlone(p)),
+    },
+    {
+      title: "Coming soon",
+      programs: open.filter((p) => p.availability === "Coming Soon"),
+    },
+    {
+      title: "Ended",
+      note: "Your access to these has run out.",
+      programs: Object.values(owned).filter((p) => !isPass(p) && p.isExpired),
+    },
+  ].filter((shelf) => shelf.programs.length > 0);
+};
 
 const ChooseMembership = ({
   sortedParentPrograms,
   sortedAllValidProgramInfo,
-  membershipLevel,
-  userPrograms,
-}: MembershipsAndProgramsProps) => {
-  const memberships = useMembershipsInfo();
-  const tieredMemberships = getTieredMemberships();
-  const independentMemberships = getIndependentMemberships();
-
-  // Create Sets for O(1) membership filtering
-  const tieredMembershipIds = useMemo(
-    () => new Set(tieredMemberships.map((m) => m.id)),
-    [tieredMemberships],
+  ...context
+}: AvailableProgramsResult & ShelfContext) => {
+  const shelves = useMemo(
+    () => buildShelves(sortedAllValidProgramInfo, sortedParentPrograms),
+    [sortedAllValidProgramInfo, sortedParentPrograms],
   );
-  const independentMembershipIds = useMemo(
-    () => new Set(independentMemberships.map((m) => m.id)),
-    [independentMemberships],
-  );
-
-  const checkLevel = (id: string) => {
-    const membershipConfig = MEMBERSHIPS_CONFIG[id];
-    if (!membershipConfig || membershipConfig.level === null) return false;
-    return membershipConfig.level > membershipLevel.level;
-  };
-
-  // Filter tiered memberships to display
-  const tieredMembershipsToDisplay = useMemo(
-    () =>
-      memberships
-        ? Object.values(memberships).filter((membership) => tieredMembershipIds.has(membership._id))
-        : [],
-    [memberships, tieredMembershipIds],
-  );
-
-  // Filter independent memberships to display
-  const independentMembershipsToDisplay = useMemo(
-    () =>
-      memberships
-        ? Object.values(memberships).filter((membership) =>
-            independentMembershipIds.has(membership._id),
-          )
-        : [],
-    [memberships, independentMembershipIds],
-  );
-
-  // Pre-compute programs grouped by membership ID for O(1) lookup instead of filtering for each membership
-  const programsByMembership = useMemo(() => {
-    const grouped: Record<string, ValidProgram[]> = {};
-
-    if (!sortedAllValidProgramInfo) return grouped;
-
-    // Build object of membership ID -> programs included in that combo
-    Object.values(sortedAllValidProgramInfo).forEach((program) => {
-      if (program.availability === "Now Playing" && program.isIncludedOnCombo?.length) {
-        program.isIncludedOnCombo.forEach((membershipId) => {
-          (grouped[membershipId] ??= []).push(program);
-        });
-      }
-    });
-
-    return grouped;
-  }, [sortedAllValidProgramInfo]);
-
-  // Get the highest tier membership owned by user
-  const highestTieredMembership =
-    tieredMembershipsToDisplay?.find(
-      (m) =>
-        MEMBERSHIPS_CONFIG[m._id]?.level === membershipLevel.level &&
-        userPrograms?.[m._id]?.isMembership,
-    ) ?? null;
+  const passes = Object.values(sortedParentPrograms).filter((p) => isPass(p) && !p.isExpired);
 
   return (
     <>
-      <h2 className={styles.subtitle}>Membership tiers</h2>
-      <MembershipStatusUI memberships={highestTieredMembership ? [highestTieredMembership] : []} />
-      <div
-        className={styles.mainGrid}
-        style={cssVars({ "--tier-count": Math.max(1, tieredMembershipsToDisplay.length) })}
-      >
-        {tieredMembershipsToDisplay?.map((membership) => (
-          <React.Fragment key={membership._id}>
-            <ProgramHOC program={membership} locked={checkLevel(membership._id)} />
-            <div className={styles.nowPlaying}>
-              <ProgramsGrid
-                filteredPrograms={(programsByMembership[membership._id] ?? []).reduce(
-                  (acc, p) => {
-                    acc[p._id] = p;
-                    return acc;
-                  },
-                  {} as Record<string, ValidProgram>,
-                )}
-              />
-            </div>
-          </React.Fragment>
-        ))}
+      <div className={styles.passes}>
+        <MembershipStatusUI memberships={passes} />
+        <Link to="/memberships">See what each pass opens</Link>
       </div>
-
-      {/* Independent Memberships Section */}
-      {independentMemberships && independentMemberships.length > 0 && (
-        <>
-          <h2 className={styles.subtitle}>Other Memberships</h2>
-          {independentMembershipsToDisplay && independentMembershipsToDisplay.length > 0 && (
-            <MembershipStatusUI
-              memberships={independentMembershipsToDisplay.filter(
-                (m) => userPrograms?.[m._id]?.isMembership,
-              )}
-            />
-          )}
-          <div className={styles.independentGrid}>
-            {independentMemberships?.map((membershipConfig) => {
-              const membership = memberships?.[membershipConfig.id];
-              if (!membership) return null;
-
-              const isOwned = !!userPrograms?.[membershipConfig.id]?.isMembership;
-
-              return (
-                <React.Fragment key={membershipConfig.id}>
-                  <ProgramHOC program={membership} locked={!isOwned} />
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      <h2 className={styles.subtitle}>Individual Programs:</h2>
-      <ProgramsGrid
-        filteredPrograms={Object.entries(sortedParentPrograms).reduce(
-          (acc, [id, program]) => {
-            if (!MEMBERSHIPS_CONFIG[program._id]) {
-              acc[id] = program;
-            }
-            return acc;
-          },
-          {} as Record<string, ValidProgram>,
-        )}
-      />
+      {shelves.map(({ title, note, large, sameTerm, programs }) => (
+        <section key={title} className={styles.shelf}>
+          <h2>{title}</h2>
+          {note && <p className={styles.note}>{note}</p>}
+          <CardGrid
+            programs={programs}
+            large={large}
+            {...context}
+            terms={sameTerm ? {} : context.terms}
+          />
+        </section>
+      ))}
     </>
   );
 };

@@ -1,0 +1,10 @@
+.notice {
+  display: grid;
+  gap: 0.5rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  background-color: var(--surface);
+
+  p {
+    max-width: 58ch;
+  }
+}

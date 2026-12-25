@@ -6,6 +6,7 @@ import sharedStyles from "./NoteShared.module.css";
 
 const NoteEditorBody = ({
   name,
+  label,
   inputRef,
   value,
   readOnly = false,
@@ -21,6 +22,7 @@ const NoteEditorBody = ({
     <>
       <StyledTextArea
         name={name}
+        aria-label={label}
         ref={inputRef}
         value={value}
         readOnly={readOnly}

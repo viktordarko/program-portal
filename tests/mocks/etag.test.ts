@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { etagFor, isNotModified } from "@/mocks/etag";
 
 const request = (value?: string) =>
-  new Request("http://demo.test/api/get-products", {
+  new Request("http://demo.test/api/get-all-programs-and-featured", {
     headers: value ? { "If-None-Match": value } : {},
   });
 

@@ -15,7 +15,7 @@ export const startMockWorker = async (): Promise<void> => {
   }
   await worker.start({
     serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
-    onUnhandledRequest: "bypass",
+    onUnhandledFrame: "bypass",
     quiet: !import.meta.env.DEV,
   });
 };

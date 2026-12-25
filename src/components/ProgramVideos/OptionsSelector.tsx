@@ -1,11 +1,11 @@
 import { clsx } from "clsx";
 
 import { PlayCircleIcon, TextDocumentIcon } from "@/utilities/icons";
-import { orDefault } from "@/utilities/orDefault";
-import { pressable } from "@/utilities/pressable";
 
 import { OptionsSelectorProps } from "./interfaces";
 import styles from "./OptionsSelector.module.css";
+
+const OPTION_LABELS: Record<string, string> = { summary: "About this", "my notes": "Notes" };
 
 const OptionsSelector = ({
   videoToPlay,
@@ -33,52 +33,41 @@ const OptionsSelector = ({
       };
     }
     setUserSelectedContent((prev) => ({ ...prev, ...contentToSet, option }));
-    document.querySelector("#extra-options-titles")?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
+    // No `behavior`: the stylesheet decides, and it respects a reduced-motion setting.
+    document.querySelector("#extra-options-titles")?.scrollIntoView({ block: "center" });
   };
 
-  const options = ["summary", "workbook", "my notes", "homework"];
-
-  const isWorkbookValid = orDefault(
-    programVideo.workBook,
-    orDefault(programVideo.workBookFr, null),
-  );
-  const isHomeworkValid = programVideo.homework;
-  const isSummaryValid = programVideo.summary;
+  const options = programVideo.summary ? ["summary", "my notes"] : ["my notes"];
 
   return (
     <div className={styles.optionsDiv}>
       {/* Map over videos and for each object inside the array produce an option */}
       {programVideo.videos.map((videoInModule) => (
-        <div
+        <button
           key={videoInModule.url}
+          type="button"
+          aria-pressed={isVideoSelected(videoInModule.url)}
           className={clsx(styles.option, isVideoSelected(videoInModule.url) && styles.selected)}
           onClick={() => handleVideoClick(videoInModule.url)}
-          {...pressable(() => handleVideoClick(videoInModule.url), {
-            pressed: isVideoSelected(videoInModule.url),
-          })}
         >
-          <PlayCircleIcon />
-          {videoInModule.videoName ? videoInModule.videoName : "Video"}
-        </div>
+          <PlayCircleIcon aria-hidden />
+          {/* A part with one video is named by the line above; repeating it says nothing. */}
+          {videoInModule.videoName === programVideo.moduleName
+            ? "Play"
+            : videoInModule.videoName || "Video"}
+        </button>
       ))}
-      {options.map((option) =>
-        (!isWorkbookValid && option === "workbook") ||
-        (!isHomeworkValid && option === "homework") ||
-        (!isSummaryValid && option === "summary") ? null : (
-          <div
-            key={option}
-            className={styles.option}
-            onClick={() => handleOptionClick(option)}
-            {...pressable(() => handleOptionClick(option))}
-          >
-            <TextDocumentIcon style={{ marginLeft: "1em" }} />
-            {option}
-          </div>
-        ),
-      )}
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={styles.option}
+          onClick={() => handleOptionClick(option)}
+        >
+          <TextDocumentIcon aria-hidden />
+          {OPTION_LABELS[option] ?? option}
+        </button>
+      ))}
     </div>
   );
 };
