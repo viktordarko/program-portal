@@ -5,16 +5,16 @@ import type { ModulesStatus, Note } from "@/components/ProgramVideos/interfaces"
 import { decideVideoAccess } from "./access";
 import { etagFor, isNotModified } from "./etag";
 import { fileToDataUrl } from "./image";
-import { CATALOG, CATALOG_PUBLIC, FEATURED, PRODUCTS, WELCOME_FIELDS } from "./seed";
-import { appendSignup, deleteUser, type DemoUserRecord, writeUser } from "./store";
+import { CATALOG, CATALOG_PUBLIC, FEATURED } from "./seed";
+import { deleteUser, type DemoUserRecord, writeUser } from "./store";
 import { type DemoIdentity, identityFromRequest } from "./subject";
 import { ensureUser, toLoggedInUser } from "./users";
 
 /**
- * The twelve routes of the original Express API, plus one demo-only reset, answered from
+ * Nine routes of the original Express API, plus one demo-only reset, answered from
  * the seed catalog and a per-identity record in browser storage. Status codes and body
- * shapes follow the server the portal shipped against (README "API contract"); the fetch
- * hooks in src/ are unchanged and react to these exactly as they did in production.
+ * shapes follow the server the portal shipped against (README, "The contract it reproduces"), so
+ * the fetch hooks in src/ meet the same answers here as they would from a real API.
  *
  * The wildcard prefix matches any origin, so the same handlers serve the browser
  * (same-origin `/api`) and the Node test runner (absolute URLs).
@@ -60,8 +60,6 @@ const conditional = (request: Request, body: JsonBodyType, etag: string) =>
 
 const CATALOG_BODY = { allPrograms: CATALOG_PUBLIC, featuredPrograms: FEATURED };
 const CATALOG_ETAG = etagFor(CATALOG_BODY);
-const PRODUCTS_BODY = { allProducts: PRODUCTS };
-const PRODUCTS_ETAG = etagFor(PRODUCTS_BODY);
 
 const isModulesStatus = (value: unknown): value is ModulesStatus =>
   typeof value === "object" &&
@@ -77,15 +75,7 @@ const sameStatus = (a: ModulesStatus, b: ModulesStatus): boolean => {
 const nextTimestamp = (existing: Note[]): number =>
   Math.max(Date.now(), (existing.at(-1)?.timestamp ?? 0) + 1);
 
-const STRING_PROFILE_FIELDS = [
-  "given_name",
-  "family_name",
-  "nickname",
-  "birthday",
-  "facebook",
-  "instagram",
-  "picture",
-] as const;
+const PROFILE_FIELDS = ["given_name", "family_name", "nickname", "picture"] as const;
 
 export const handlers = [
   http.get(`${API}/loginV2`, ({ request }) => {
@@ -97,17 +87,6 @@ export const handlers = [
   http.get(`${API}/get-all-programs-and-featured`, ({ request }) =>
     conditional(request, CATALOG_BODY, CATALOG_ETAG),
   ),
-
-  http.get(`${API}/get-products`, ({ request }) =>
-    conditional(request, PRODUCTS_BODY, PRODUCTS_ETAG),
-  ),
-
-  http.get<{ programId: string }>(`${API}/get-welcome-program/:programId`, ({ params }) => {
-    const fields = WELCOME_FIELDS[params.programId];
-    return fields
-      ? HttpResponse.json(fields)
-      : withStatus(404, `No program found with ${params.programId} id`);
-  }),
 
   http.get<{ programId: string }>(`${API}/get-videos/:programId`, ({ request, params }) => {
     const session = authenticate(request);
@@ -254,20 +233,13 @@ export const handlers = [
     const body = await request.json();
     const { profile } = session.record;
     let modified = false;
-    for (const field of STRING_PROFILE_FIELDS) {
+    for (const field of PROFILE_FIELDS) {
       const value = body[field];
       if (typeof value === "string" && value !== profile[field]) {
         profile[field] = value;
         modified = true;
       }
     }
-    if (typeof body.confirmed === "boolean" && body.confirmed !== profile.confirmed) {
-      profile.confirmed = body.confirmed;
-      modified = true;
-    }
-    // Recorded, but as on the server it never counted as a modification on its own.
-    if (typeof body.emailConsent === "boolean") profile.emailConsent = body.emailConsent;
-
     if (!modified) return withStatus(409, "User not modified, try again later");
 
     const failure = persist(session);
@@ -291,23 +263,6 @@ export const handlers = [
     }
     // Like the server, this does not touch the profile: the PATCH that follows does.
     return HttpResponse.json({ status: 200, imageUrl, message: "Image uploaded successfully" });
-  }),
-
-  http.post<PathParams, Body>(`${API}/sign-up-email`, async ({ request }) => {
-    const body = await request.json();
-    const email = text(body.email)?.trim() ?? "";
-    const tags = Array.isArray(body.tags)
-      ? body.tags.filter((tag): tag is string => typeof tag === "string")
-      : null;
-    if (!email || !tags) {
-      return withStatus(400, "Invalid request data, please try again later.");
-    }
-    try {
-      appendSignup({ email, tags, receivedAt: new Date().toISOString() });
-    } catch {
-      // Storage refused: the acknowledgement stays honest, nothing is sent anywhere either way.
-    }
-    return withStatus(200, "You're on the list. This is a demo, so nothing was sent.");
   }),
 
   // Demo-only: forgets the caller's notes, progress and profile edits.

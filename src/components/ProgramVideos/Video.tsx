@@ -25,13 +25,13 @@ const playerOptions = {
 
 const Video = ({
   programVideo,
+  title,
   programId,
   module,
   modulesStatus,
   isTrailerPlaying,
   shouldModuleBeUpdatedOnEnd,
 }: VideoProps) => {
-  const title = `Video for ${programId} - ${module} Module`;
   const { setTimeStamp, setTimeFunction } = useContext(TimeStampContext);
   const { editModulesStatus, isPending } = useEditModulesStatus({
     programId,
@@ -63,6 +63,7 @@ const Video = ({
 
   const { playerRef, setTimeTo } = useVimeoPlayer({
     videoUrl: programVideo,
+    title,
     options: playerOptions,
     onProgress: isTrailerPlaying ? undefined : onProgress,
     onEnded: shouldModuleBeUpdatedOnEnd ? onEnded : undefined,
@@ -75,7 +76,7 @@ const Video = ({
     }
   }, [setTimeTo, setTimeFunction]);
 
-  return <div ref={playerRef} style={{ width: "100%", aspectRatio: "16/9 auto" }} title={title} />;
+  return <div ref={playerRef} style={{ width: "100%", aspectRatio: "16/9 auto" }} />;
 };
 
 export default Video;

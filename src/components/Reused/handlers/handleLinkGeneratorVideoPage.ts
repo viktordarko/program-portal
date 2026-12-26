@@ -1,5 +1,6 @@
 import { Program } from "@/interfaces";
 
+/** Where a card leads: into a collection, or to the page of a film. Nowhere when it is locked. */
 export const handleLinkGeneratorVideoPage = ({
   program,
   locked,
@@ -7,15 +8,7 @@ export const handleLinkGeneratorVideoPage = ({
   program: Program;
   locked: boolean | undefined;
 }): string => {
-  if (program.availability === "Coming Soon" || locked) {
-    return "";
-  }
-  if (program.programs?.length) {
-    return `?combo=${program._id}`;
-  }
-  if (program.isIncludedOnCombo) {
-    const string = program.isIncludedOnCombo.join(",");
-    return `/program/${program._id}?combo=${string}&page=welcome`;
-  }
-  return `/program/${program._id}?page=welcome`;
+  if (program.availability === "Coming Soon" || locked) return "";
+  if (program.programs?.length) return `?combo=${program._id}`;
+  return `/program/${program._id}`;
 };

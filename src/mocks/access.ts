@@ -14,9 +14,8 @@ import type { LoggedInUser, Program } from "@/interfaces";
  *
  * The structural checks are reproduced as the server wrote them. The entitlement check
  * then reuses the client's own engine instead of a second implementation of the expiry
- * rules: whatever the grid renders as playable must resolve to 200 or 204 here, because
- * `useGetVideos` reacts to a 403 by re-navigating to the same route — a mock that ever
- * disagreed with a playable card would send the page into a loop.
+ * rules: whatever a film page offers to play must resolve to 200 or 204 here, or its button would
+ * lead straight back to the page it is on.
  */
 export type AccessStatus = 200 | 204 | 402 | 403;
 

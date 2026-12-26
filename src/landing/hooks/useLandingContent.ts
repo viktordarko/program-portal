@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { type LandingSlug, loadLandingContent } from "../content";
+import { type LandingSlug, loadLandingPage } from "../pages";
 import type { LandingPageData } from "../types";
 
-/** Page documents are static files, so once loaded they never go stale within a session. */
-export const useLandingContent = (slug: LandingSlug) =>
-  useQuery<LandingPageData>({
+/** Page documents ship with the app, so once loaded they never go stale. */
+export const useLandingContent = (slug: LandingSlug | null) =>
+  useQuery<LandingPageData | null>({
     queryKey: ["landingContent", slug],
-    queryFn: () => loadLandingContent(slug),
+    queryFn: () => (slug ? loadLandingPage(slug) : null),
+    enabled: slug !== null,
     staleTime: Infinity,
   });

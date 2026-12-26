@@ -21,9 +21,6 @@ const cache = (): VideosQueryData => ({
     module1: {
       moduleName: "Module 1",
       summary: "s",
-      homework: "h",
-      workBook: "w",
-      workBookFr: "wf",
       videos: [{ url: "https://vimeo.com/1", videoName: "One" }],
     },
   },

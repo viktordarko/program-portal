@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  # One job, ordered fastest-to-fail. Every step also runs locally.
+  # One job, ordered fastest-to-fail. Every step also runs locally, so a green push means a
+  # green fresh checkout.
   checks:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest

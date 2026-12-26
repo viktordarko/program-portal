@@ -1,22 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 
-import { parseJson } from "@/components/Reused/handlers/apiHandlers";
 import { handleUserImgUpload } from "@/components/Reused/handlers/handleUserImgUpload";
 import { useAuth } from "@/context/useAuth";
 import { ApiMessageResponse, DataForForm } from "@/interfaces";
-import { AUTH_FAILURE_MESSAGE } from "@/utilities/auth";
+import { ApiError, apiJson, errorMessage } from "@/utilities/api";
 import type { GetAccessTokenSilently } from "@/utilities/auth";
 import { createErrorToastOptions, createSuccessToastOptions } from "@/utilities/toastOptions";
-
-/**
- * A 409 from the API — the edit conflicts with existing data, e.g. an email already in
- * use. It is a failure, but a soft one that has already shown its own "info" toast, so
- * the catch below rethrows it untouched rather than restyling it as an error.
- */
-class ConflictError extends Error {
-  override readonly name = "ConflictError";
-}
 
 const editUserInfo = async ({
   formData,
@@ -25,69 +15,44 @@ const editUserInfo = async ({
   formData: DataForForm;
   getAccessTokenSilently: GetAccessTokenSilently;
 }) => {
-  const toastUser = toast.loading("Updating Info...");
-  let pictureUrl = formData.picture ?? undefined;
+  const toastId = toast.loading("Updating Info...");
   try {
-    const accessToken = await getAccessTokenSilently();
+    let picture = formData.picture ?? undefined;
     if (formData.imageFile && formData.email) {
-      pictureUrl = await handleUserImgUpload(
+      picture = await handleUserImgUpload(
         formData.picture ?? "",
         formData.imageFile,
         "profile-photos",
         "Uploading image...",
-        accessToken,
+        getAccessTokenSilently,
       );
     }
-
-    const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/update-user`, {
+    const { message } = await apiJson<ApiMessageResponse>("update-user", {
       method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({ ...formData, picture: pictureUrl }),
+      json: { ...formData, picture },
+      getAccessTokenSilently,
     });
-    if (response.status === 401) {
-      throw new Error(AUTH_FAILURE_MESSAGE);
-    }
-    const parsed = await parseJson<ApiMessageResponse>(response);
-    if (response.status === 409) {
-      toast.update(toastUser, {
-        render: parsed.message,
+    toast.update(toastId, createSuccessToastOptions({ message }));
+  } catch (error) {
+    // A 409 means the edit changed nothing or clashes with existing data: worth saying, not worth
+    // an alarm.
+    if (error instanceof ApiError && error.status === 409) {
+      toast.update(toastId, {
+        render: error.message,
         type: "info",
         theme: "dark",
         isLoading: false,
         autoClose: 2000,
         closeOnClick: true,
       });
-      // Returning null here used to resolve the mutation successfully, so onSuccess ran:
-      // it invalidated the user query (still unconfirmed) and called callBackFunc, which
-      // closes the confirm-account modal. WelcomePage guards reopening with
-      // hasInitialized, so the member could not get it back without a full reload.
-      throw new ConflictError(parsed.message);
+    } else {
+      toast.update(toastId, createErrorToastOptions({ message: errorMessage(error) }));
     }
-    if (response.ok) {
-      toast.update(toastUser, createSuccessToastOptions({ message: parsed.message }));
-      return null;
-    }
-    throw new Error(parsed.message);
-  } catch (error) {
-    // Already reported with its own softer toast; restyling it as an error would be wrong.
-    if (error instanceof ConflictError) throw error;
-
-    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
-
-    toast.update(toastUser, createErrorToastOptions({ message: errorMessage }));
-    throw new Error(errorMessage, { cause: error });
+    throw error;
   }
 };
 
-export const useEditUserInfo = ({
-  callBackFunc,
-}: {
-  callBackFunc?: () => void;
-} = {}) => {
+export const useEditUserInfo = () => {
   const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth();
 
@@ -95,12 +60,7 @@ export const useEditUserInfo = ({
     mutationKey: ["editUser"],
     mutationFn: (values: { formData: DataForForm }) =>
       editUserInfo({ ...values, getAccessTokenSilently }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["user"] });
-      if (callBackFunc) {
-        callBackFunc();
-      }
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user"] }),
   });
   return { editUser, isPending };
 };

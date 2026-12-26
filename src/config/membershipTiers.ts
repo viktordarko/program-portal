@@ -1,36 +1,30 @@
 export interface MembershipConfig {
   id: string;
   name: string;
-  /** null for independent memberships, which sit outside the tier ladder */
-  level: number | null;
+  /** The ticket stock the pass is printed on, and the ink that reads on it. */
   color: string;
-  isIndependent?: boolean;
+  ink: string;
 }
 
 /**
- * Ordered ladder, highest tier first. Nothing else keys on these ids: the membership grid
- * lays itself out from the count of tiered entries, and the access gate reads its level
- * from `accessGate.ts`, so ids can be renamed here without touching CSS or components.
+ * The passes, in the order the box office sells them: each of the first three opens everything the
+ * next one does, and the Documentary Pass stands beside them.
  */
 export const MEMBERSHIP_TIERS: readonly MembershipConfig[] = [
-  { id: "tier-3", name: "All-Access", level: 3, color: "#d7a663" },
-  { id: "tier-2", name: "Pro", level: 2, color: "#bf9b30" },
-  { id: "tier-1", name: "Starter", level: 1, color: "#ffbf00" },
-  { id: "studio-pass", name: "Studio Pass", level: null, color: "#d9d8d1", isIndependent: true },
+  { id: "festival-pass", name: "Festival Pass", color: "#c8283a", ink: "#ffffff" },
+  { id: "weekend-pass", name: "Weekend Pass", color: "#17697a", ink: "#ffffff" },
+  { id: "matinee-pass", name: "Matinee Pass", color: "#f08a3c", ink: "#26140a" },
+  {
+    id: "documentary-pass",
+    name: "Documentary Pass",
+    color: "#5a4fa3",
+    ink: "#ffffff",
+  },
 ];
 
 export const MEMBERSHIPS_CONFIG: Record<string, MembershipConfig> = Object.fromEntries(
   MEMBERSHIP_TIERS.map((tier) => [tier.id, tier]),
 );
 
-const isTieredMembership = (
-  membership: MembershipConfig,
-): membership is MembershipConfig & { level: number } => membership.level !== null;
-
-const TIERED_MEMBERSHIPS = MEMBERSHIP_TIERS.filter((config) => isTieredMembership(config));
-const INDEPENDENT_MEMBERSHIPS = MEMBERSHIP_TIERS.filter((membership) => membership.isIndependent);
-
 /** O(1) lookup by program id. */
 export const getMembershipConfig = (id: string) => MEMBERSHIPS_CONFIG[id];
-export const getTieredMemberships = () => TIERED_MEMBERSHIPS;
-export const getIndependentMemberships = () => INDEPENDENT_MEMBERSHIPS;

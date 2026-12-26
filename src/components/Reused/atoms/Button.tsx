@@ -7,7 +7,8 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   theme?: string;
   withTheme?: boolean;
   className?: string;
-  link?: string | { pathname: string; search: string };
+  /** Renders a link that looks like a button. */
+  link?: string;
   isInternalLink?: boolean;
 }
 
@@ -33,13 +34,12 @@ const Button = ({
           {props.children}
         </Link>
       );
-    } else if (typeof link === "string") {
-      return (
-        <a href={link} target="_blank" rel="noreferrer" className={combinedClassName}>
-          {props.children}
-        </a>
-      );
     }
+    return (
+      <a href={link} target="_blank" rel="noreferrer" className={combinedClassName}>
+        {props.children}
+      </a>
+    );
   }
 
   return <button {...props} className={combinedClassName} />;

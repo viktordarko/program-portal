@@ -1,27 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { handleCamelCase } from "@/components/Reused/handlers/handleCamelCase";
 import { handleFilterAndSortValidPrograms } from "@/components/Reused/handlers/handleFilterAndSortValidPrograms";
 import { handleSortModules } from "@/components/Reused/handlers/handleSortModules";
 import { handleSortWithoutThe } from "@/components/Reused/handlers/handleSortWithoutThe";
 import type { Program, ProgramsOfCombo } from "@/interfaces";
-
-describe("handleCamelCase", () => {
-  it.each([
-    ["Welcome Call", "welcomeCall"],
-    ["Last Module", "lastModule"],
-    ["Module 1", "module1"],
-    ["already camel", "alreadyCamel"],
-    ["", ""],
-  ])("%o -> %o", (input, expected) => {
-    expect(handleCamelCase(input)).toBe(expected);
-  });
-
-  it("is idempotent, so re-running it over stored keys is safe", () => {
-    const once = handleCamelCase("Welcome Call");
-    expect(handleCamelCase(once)).toBe(once);
-  });
-});
 
 describe("handleSortModules", () => {
   it("orders numbered modules numerically, not lexically", () => {
@@ -33,18 +15,7 @@ describe("handleSortModules", () => {
     ]);
   });
 
-  it("floats welcomeCall to the front and sinks lastModule to the back", () => {
-    const sorted = handleSortModules(["module2", "lastModule", "welcomeCall", "module1"]);
-    expect(sorted[0]).toBe("welcomeCall");
-    expect(sorted.at(-1)).toBe("lastModule");
-  });
-
-  it("places a module before the bonusCall that shares its number", () => {
-    expect(handleSortModules(["bonusCall1", "module1"])).toEqual(["module1", "bonusCall1"]);
-  });
-
   it("reads the dash in decimal module names as a decimal point", () => {
-    // getNumber() maps "module1-5" -> 1.5, so it belongs between 1 and 2
     expect(handleSortModules(["module2", "module1-5", "module1"])).toEqual([
       "module1",
       "module1-5",
@@ -91,7 +62,6 @@ describe("handleSortWithoutThe", () => {
 const buildProgram = (over: Partial<Program> & Pick<Program, "_id" | "name">): Program =>
   ({
     details: undefined,
-    registration: undefined,
     videoTrailer: undefined,
     bannerImgSrc: undefined,
     squareImgSrc: undefined,

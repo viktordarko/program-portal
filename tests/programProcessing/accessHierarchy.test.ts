@@ -27,7 +27,6 @@ const program = (over: Partial<Program> & Pick<Program, "_id" | "name">): Progra
     availability: "Available",
     hideFromPrograms: false,
     details: undefined,
-    registration: undefined,
     videoTrailer: undefined,
     bannerImgSrc: undefined,
     squareImgSrc: undefined,
@@ -94,7 +93,7 @@ describe("categorizeProgramByExpiry", () => {
 
 describe("classifyUserProgram", () => {
   it("reports an owned, unexpired standalone program as available", () => {
-    // docs/ACCESS_RULES.md Example 1: simple standalone program
+    // docs/ACCESS_RULES.md, Standalone
     expect(
       classifyUserProgram({
         program: program({ _id: "intro", name: "Intro Course" }),
@@ -130,7 +129,7 @@ describe("processUserProgramsForAvailability", () => {
   });
 
   it("unwraps a single-level bundle so the child becomes reachable", () => {
-    // Example 2: bundle owned to FUTURE, child inherits via "same"
+    // Single-level bundle: owned to FUTURE, child inherits via "same"
     const catalog = {
       bundle: program({
         _id: "bundle",
@@ -150,7 +149,7 @@ describe("processUserProgramsForAvailability", () => {
   });
 
   it('resolves a nested "same" chain down through several levels', () => {
-    // Example 4: membership -> library -> bundle -> program, all inheriting "same"
+    // Nested `same` chain: membership -> library -> bundle -> program, all inheriting "same"
     const catalog = {
       membership: program({
         _id: "membership",
@@ -176,7 +175,7 @@ describe("processUserProgramsForAvailability", () => {
   });
 
   it("keeps a Pending child listed but locked when it has no custom activation date", () => {
-    // Example 5: pending content stays locked until customExpiryDates activates it. It stays
+    // Multi-level with a pending parent: content stays locked until customExpiryDates activates it. It stays
     // in the map rather than vanishing, so the UI can render it greyed out instead of hiding it.
     const catalog = {
       bundle: program({

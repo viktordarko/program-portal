@@ -13,4 +13,9 @@
   p {
     margin-bottom: 1.5rem;
   }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 }

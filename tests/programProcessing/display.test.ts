@@ -5,13 +5,13 @@ import {
   processUserProgramsForDisplay,
 } from "@/components/Reused/handlers/programProcessing";
 import type { LoggedInUser, ModifiedProgramWithExpiryDetails } from "@/interfaces";
-import { CATALOG, SEED_CUSTOM_EXPIRY, SEED_DATES, SEED_GRANTS } from "@/mocks/seed";
+import { formatDay } from "@/utilities/formatDay";
+
+import { CATALOG, SEED_CUSTOM_EXPIRY, SEED_DATES, SEED_GRANTS } from "../fixtures/catalog";
 
 /**
- * The profile page's "Current programs" / "Past programs" tabs, run against the dataset the
- * mock actually serves. Two things are under test at once: the seven buckets themselves, and
- * the seed staying a dataset that exercises them — a grant that stops landing where it was
- * meant to fails here rather than quietly thinning the demo.
+ * The profile page's "Current programs" / "Past programs" tabs. They run on a catalogue made for
+ * the rules, with a grant for every bucket, so the programme can change without touching them.
  */
 const USER = {
   programs: SEED_GRANTS,
@@ -83,7 +83,7 @@ describe("processUserProgramsForDisplay: buckets", () => {
     const [resolved] = buckets.nonExpiredPrograms;
     expect(resolved?._id).toBe("program-default");
     expect(resolved?.expiryDate).toBe(SEED_DATES.catalogDefault);
-    expect(resolved?.expiryText).toBe(`Expires: ${SEED_DATES.catalogDefault}`);
+    expect(resolved?.expiryText).toBe(`Open until ${formatDay(SEED_DATES.catalogDefault)}`);
   });
 
   it("expires a 'default' grant that has nothing to resolve against", () => {
@@ -112,17 +112,24 @@ describe("buildProgramDetails: nesting", () => {
     expect(child(child(bundleA, "bundle-b"), "program-a").expiryDate).toBe(SEED_DATES.membership);
   });
 
-  it("labels each level by its own type", () => {
-    expect(membership.expiryText).toBe(`Valid Membership - Expires: ${SEED_DATES.membership}`);
-    expect(child(membership, "bundle-a").expiryText).toBe(
-      `Valid Bundle - Expires: ${SEED_DATES.membership}`,
-    );
+  it("tells the member the same date at every level", () => {
+    const label = `Open until ${formatDay(SEED_DATES.membership)}`;
+    expect(membership.expiryText).toBe(label);
+    expect(child(membership, "bundle-a").expiryText).toBe(label);
   });
 
-  it("keeps a lifetime grant reached through a combo at lifetime", () => {
+  it("does not downgrade a lifetime link to its parent's date", () => {
+    // The most common link shape there was. Resolving it to the membership's date
+    // would quietly take a lifetime purchase away when the membership lapses.
     const nested = child(child(membership, "bundle-a"), "program-lifetime");
-    expect(nested.expiryDate).toBe(SEED_DATES.membership);
+    expect(nested.expiryDate).toBe("Lifetime Access");
+    expect(nested.expiryText).toBe("Yours to keep");
     expect(ids(buckets.lifetimeAccessPrograms)).toContain("program-lifetime");
+  });
+
+  it("drops a link to a program that is no longer in the catalog", () => {
+    const bundleB = child(child(membership, "bundle-a"), "bundle-b");
+    expect(ids(bundleB.programs ?? [])).toEqual(["program-hidden", "program-a"]);
   });
 
   it("shows an activated Pending link and hides the one still waiting", () => {

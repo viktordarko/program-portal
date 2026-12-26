@@ -46,6 +46,9 @@ export const pressable = (
       },
   onKeyDown: (event: KeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
+    // Key presses bubble. One made inside a descendant, a text field above all, is that
+    // element's own: cancelling it here is how the notes editor lost its space bar.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     event.stopPropagation();
     onPress();

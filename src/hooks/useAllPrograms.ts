@@ -1,71 +1,54 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { fetchWithETag } from "@/components/Reused/handlers/apiHandlers";
 import { Program } from "@/interfaces";
 
-// Raw API shape (allPrograms will arrive as array from backend)
-interface ApiProgramsResponse {
+type FeaturedPrograms = Record<1 | 2 | 3, string | null>;
+
+interface CatalogResponse {
   allPrograms: Program[];
-  featuredPrograms: Record<1 | 2 | 3, string | null>;
+  featuredPrograms: FeaturedPrograms;
 }
 
-// Transformed shape used internally (serializable object)
-interface ProgramsDataInterface {
-  allPrograms: Record<string, Program> | undefined;
-  featuredPrograms: Record<1 | 2 | 3, string | null> | undefined;
-  isProgramsLoading?: boolean;
+interface Catalog {
+  /** Keyed by id. A plain object rather than a Map, so the cache can compare it structurally. */
+  allPrograms: Record<string, Program>;
+  featuredPrograms: FeaturedPrograms;
 }
 
-// Create a function to fetch all programs, and featured programs
-const fetchProgramsAndFeatured = async (): Promise<ProgramsDataInterface> => {
-  try {
-    const endpoint = `${import.meta.env.VITE_BACKEND_URL}/api/get-all-programs-and-featured`;
-
-    const data = await fetchWithETag<ApiProgramsResponse>(
-      endpoint,
-      "allProgramsAndFeatured",
-      "programsETag",
-    );
-    if (Array.isArray(data.allPrograms)) {
-      // Transform array to Record object - objects are serializable for React Query cache
-      const allProgramsObject = data.allPrograms.reduce((acc: Record<string, Program>, program) => {
-        acc[program._id] = program;
-        return acc;
-      }, {});
-
-      return {
-        allPrograms: allProgramsObject,
-        featuredPrograms: data.featuredPrograms,
-      };
-    }
-    return {
-      allPrograms: data.allPrograms,
-      featuredPrograms: data.featuredPrograms,
-    };
-  } catch (error) {
-    const errorMessage =
-      error instanceof Error
-        ? `Error fetching programs and featured: ${error.message}`
-        : "Error fetching programs and featured";
-    throw new Error(errorMessage, { cause: error });
-  }
+const fetchCatalog = async (): Promise<Catalog> => {
+  const data = await fetchWithETag<CatalogResponse | Catalog>(
+    "get-all-programs-and-featured",
+    "allProgramsAndFeatured",
+    "programsETag",
+  );
+  // A 304 answers with the cached entry, which is already keyed by id.
+  const { allPrograms, featuredPrograms } = data;
+  return {
+    allPrograms: Array.isArray(allPrograms)
+      ? Object.fromEntries(allPrograms.map((program) => [program._id, program]))
+      : allPrograms,
+    featuredPrograms,
+  };
 };
 
-export const useAllPrograms = (): ProgramsDataInterface => {
-  // No fallback object here on purpose. This used to default to `{ allPrograms: {} }`,
-  // which is truthy, so the `!allPrograms` guard every consumer writes never fired and a
-  // still-loading catalog was indistinguishable from an empty one. Leaving `data`
-  // undefined lets those guards mean what they say.
-  const { data, isPending: isProgramsLoading } = useQuery({
-    queryKey: ["allProgramsAndFeatured"],
-    queryFn: fetchProgramsAndFeatured,
-    staleTime: 1000 * 60 * 60, // 1 hour
-    refetchOnMount: true,
-  });
+export const catalogQuery = queryOptions({
+  queryKey: ["allProgramsAndFeatured"],
+  queryFn: fetchCatalog,
+  staleTime: 1000 * 60 * 60,
+  refetchOnMount: true,
+});
+
+export const useAllPrograms = () => {
+  // No fallback object here on purpose. This used to default to `{ allPrograms: {} }`, which is
+  // truthy, so the `!allPrograms` guard every consumer writes never fired and a still-loading
+  // catalog was indistinguishable from an empty one. A catalogue that fails to load throws to the
+  // page's error boundary, which offers a retry: no page here can show anything without it.
+  const { data, isPending } = useQuery({ ...catalogQuery, throwOnError: true });
 
   return {
     allPrograms: data?.allPrograms,
     featuredPrograms: data?.featuredPrograms,
-    isProgramsLoading,
+    isProgramsLoading: isPending,
   };
 };

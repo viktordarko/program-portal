@@ -26,10 +26,6 @@ vi.mock("@/hooks/useAllPrograms", () => ({
   }),
 }));
 
-vi.mock("@/context/useProtectedRoute", () => ({
-  useProtectedRoute: () => ({ isAuthorized: true, isLoading: false, user: { isActive: true } }),
-}));
-
 vi.mock("@/components/ProgramVideos/VideoPage", () => ({
   default: () => <div data-testid="video-page" />,
 }));
@@ -41,7 +37,6 @@ const program = (overrides: Partial<Program> = {}): Program =>
     _id: "p1",
     name: "A Program",
     details: undefined,
-    registration: undefined,
     videoTrailer: undefined,
     bannerImgSrc: undefined,
     squareImgSrc: undefined,
@@ -56,7 +51,6 @@ const renderRoute = () =>
     <MemoryRouter initialEntries={["/program/watch/p1"]}>
       <Routes>
         <Route path="/program/watch/:_id" element={<ProgramVideos />} />
-        <Route path="/404" element={<div data-testid="notfound" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -102,16 +96,15 @@ describe("ProgramVideos while the catalog is still loading", () => {
     allPrograms.isProgramsLoading = false;
   });
 
-  it("does not bounce a valid program to /404 before the catalog arrives", () => {
-    // useAllPrograms defaults `data` to a fallback object whose `allPrograms` is `{}`,
-    // which is TRUTHY — so a `!allPrograms` guard never fires and the very first render
-    // of a cold direct navigation finds no program and renders <Navigate to="/404">.
-    // The member owns the program; they simply opened the link before the fetch resolved.
+  it("does not call a valid program missing before the catalog arrives", () => {
+    // The catalogue once defaulted to `{}`, which is truthy, so the first render of a cold direct
+    // link found no program and went to the 404 page. The member owns the program; they simply
+    // opened the link before the fetch resolved.
     allPrograms.current = {};
     allPrograms.isProgramsLoading = true;
     renderRoute();
     expect(
-      screen.queryByTestId("notfound"),
+      screen.queryByText("There is no page here"),
       "a pending catalog fetch is not a missing program",
     ).toBeNull();
   });
@@ -120,6 +113,6 @@ describe("ProgramVideos while the catalog is still loading", () => {
     allPrograms.current = {};
     allPrograms.isProgramsLoading = false;
     renderRoute();
-    expect(screen.getByTestId("notfound")).toBeTruthy();
+    expect(screen.getByText("There is no page here")).toBeTruthy();
   });
 });

@@ -1,0 +1,20 @@
+/* Sized in em so the place that uses it decides how big the name is. */
+.wordmark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.14em;
+  font-family: var(--font-display);
+  font-size: inherit;
+  font-weight: 850;
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cue {
+  flex: none;
+  width: 0.2em;
+  height: 0.2em;
+  border-radius: 50%;
+  background-color: var(--velvet);
+}

@@ -1,0 +1,73 @@
+/* The tear line is a column of holes punched through the stock, on the stub's inner edge. */
+.ticket {
+  --stub: clamp(6.5rem, 20vw, 14rem);
+  --hole: 0.3rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  color: var(--color-text);
+  background-color: var(--stock);
+  mask: radial-gradient(
+      circle at calc(100% - var(--stub)) 50%,
+      transparent var(--hole),
+      #000000 calc(var(--hole) + 0.5px)
+    )
+    0 0 / 100% 1.1rem;
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: clamp(1.1rem, 2.5vw, 2.25rem);
+
+  h2 {
+    margin: 0;
+    font-size: clamp(2.4rem, 1.6rem + 3.6vw, 5rem);
+    font-weight: 900;
+    line-height: 0.88;
+  }
+
+  a {
+    padding: 0.65rem 0;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.status {
+  padding: 0.2rem 0.7rem;
+  font-weight: 650;
+  color: var(--stock);
+  background-color: var(--color-text);
+}
+
+.summary {
+  max-width: 52ch;
+  font-size: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.contents {
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  text-align: center;
+}
+
+.count:is(span) {
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 2rem + 6vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.8;
+}

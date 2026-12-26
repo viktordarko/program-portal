@@ -1,18 +1,27 @@
 .navHeader {
-  text-decoration: none;
-  margin: 0 2rem;
-  font-size: 0.7em;
+  padding: 0.6rem 0;
+  font-weight: 550;
+  border-bottom: 2px solid transparent;
 
   &:hover {
-    opacity: 0.5;
+    border-bottom-color: var(--hairline);
   }
 
   &.active {
-    font-weight: bold;
+    border-bottom-color: var(--velvet);
   }
 
   &.mobile {
-    margin: 0.7em 0.8em;
-    padding: 0 1em;
+    padding: 0.55rem 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 750;
+    line-height: 1;
+    text-transform: uppercase;
+    border: none;
+
+    &.active {
+      color: var(--color-accent);
+    }
   }
 }

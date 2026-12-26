@@ -1,13 +1,12 @@
-import { clsx } from "clsx";
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import { TimeStampContext } from "@/context/TimeStampContext";
 import { ALLOWED_CHARACTERS, MAX_NOTES } from "@/utilities/data";
 import { DocumentAddIcon } from "@/utilities/icons";
-import { pressable } from "@/utilities/pressable";
 
 import { useAddNewNote } from "../hooks/useAddNewNote";
+import { useNoteDraft } from "../hooks/useNoteDraft";
 import { NewNoteProps } from "../interfaces";
 import styles from "./NewNote.module.css";
 import NoteEditorBody from "./NoteEditorBody";
@@ -15,36 +14,52 @@ import NoteHeader from "./NoteHeader";
 
 const NewNote = ({ programId, selectedModule, canAddNote, videoToPlay }: NewNoteProps) => {
   const { timeStamp } = useContext(TimeStampContext);
-  const [creating, setCreating] = useState(false);
-  const [timeForNote, setTimeForNote] = useState("");
-  const [charactersLeft, setCharactersLeft] = useState(ALLOWED_CHARACTERS);
-  const newNoteRef = useRef<HTMLTextAreaElement>(null);
+  const { draft, changeDraft } = useNoteDraft(`${programId}:${selectedModule}:new`);
+  // A draft that was waiting here opens the editor without pulling the focus into it.
+  const [wasOpenedHere, setWasOpenedHere] = useState(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const isCreating = draft !== null;
+  const wasCreating = useRef(isCreating);
 
-  const resetStates = () => {
-    setCreating(false);
-    setCharactersLeft(ALLOWED_CHARACTERS);
-    setTimeForNote("");
-  };
+  // The editor takes the focus with it when it closes. Hand it back to the button that opened it.
+  useEffect(() => {
+    if (wasCreating.current && !isCreating) startRef.current?.focus();
+    wasCreating.current = isCreating;
+  }, [isCreating]);
+
+  const closeEditor = () => changeDraft(null);
 
   const { addNote, isPending } = useAddNewNote({
-    resetStates,
+    resetStates: closeEditor,
     programId,
   });
 
-  const clickCreateNote = () => {
-    if (!creating) {
-      setCreating(true);
-      setTimeForNote(timeStamp);
-    }
-  };
+  // The editor must not sit inside anything that listens for keys: this used to be one
+  // `role="button"` around both states, and it swallowed every space typed into the note.
+  if (!draft) {
+    return (
+      <button
+        type="button"
+        ref={startRef}
+        className={styles.startNote}
+        onClick={() => {
+          setWasOpenedHere(true);
+          changeDraft({ time: timeStamp, content: "" });
+        }}
+      >
+        {`Write a note at ${timeStamp}`}
+        <DocumentAddIcon aria-hidden />
+      </button>
+    );
+  }
 
   const saveNote = () => {
-    if (!newNoteRef.current || !programId || !selectedModule) {
+    if (!programId || !selectedModule) {
       toast.error("Something went wrong. Please refresh the page");
       return;
     }
 
-    if (newNoteRef.current.value.length < 5) {
+    if (draft.content.length < 5) {
       toast.error("Please include at least 5 characters on your note");
       return;
     }
@@ -58,41 +73,31 @@ const NewNote = ({ programId, selectedModule, canAddNote, videoToPlay }: NewNote
 
     addNote({
       selectedModule,
-      videoTimeStamp: timeForNote,
-      content: newNoteRef.current.value,
+      videoTimeStamp: draft.time,
+      content: draft.content,
       videoUrl: videoToPlay,
     });
   };
 
   return (
-    <div
-      className={clsx(styles.createNewNote, creating && styles.creating)}
-      onClick={clickCreateNote}
-      {...pressable(clickCreateNote, { label: "Create a new note" })}
-    >
-      {creating ? (
-        <>
-          <NoteHeader time={timeForNote} charactersLeft={charactersLeft} showCharCounter />
-          <NoteEditorBody
-            name="newNote"
-            inputRef={newNoteRef}
-            autoFocus
-            placeholder="Write your note here."
-            onChange={(e) => {
-              setCharactersLeft(ALLOWED_CHARACTERS - e.target.value.length);
-            }}
-            showActions
-            onSave={saveNote}
-            onCancel={resetStates}
-            isPending={isPending}
-          />
-        </>
-      ) : (
-        <>
-          {`Create a new note at  ${timeStamp}`}
-          <DocumentAddIcon style={{ color: "var(--theme-text)" }} />
-        </>
-      )}
+    <div className={styles.editor}>
+      <NoteHeader
+        time={draft.time}
+        charactersLeft={ALLOWED_CHARACTERS - draft.content.length}
+        showCharCounter
+      />
+      <NoteEditorBody
+        name="newNote"
+        label="New note"
+        value={draft.content}
+        autoFocus={wasOpenedHere}
+        placeholder="Write your note here."
+        onChange={(event) => changeDraft({ ...draft, content: event.target.value })}
+        showActions
+        onSave={saveNote}
+        onCancel={closeEditor}
+        isPending={isPending}
+      />
     </div>
   );
 };

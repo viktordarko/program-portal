@@ -7,7 +7,6 @@ export interface ComboDivProps {
 
 export interface ProgramItemProps {
   program: ModifiedProgramWithExpiryDetails;
-  mainClass: string;
   children?: React.ReactNode;
 }
 

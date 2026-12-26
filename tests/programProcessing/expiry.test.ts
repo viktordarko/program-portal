@@ -303,8 +303,8 @@ describe("determineChildAvailability", () => {
 });
 
 /**
- * The resolution order for a Pending link activated by `customExpiryDates`, which is
- * easy to misread in docs/ACCESS_RULES.md. `"default"` does NOT mean "jump straight to the
+ * The resolution order for a Pending link activated by `customExpiryDates`, which is easy to
+ * misread in docs/ACCESS_RULES.md. `"default"` does NOT mean "jump straight to the
  * program document" — it means "defer to the next level down", and only a level that is
  * itself `"default"` continues the fall-through:
  *

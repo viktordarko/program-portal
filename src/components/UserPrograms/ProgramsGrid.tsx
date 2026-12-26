@@ -1,70 +1,28 @@
-import React, { useMemo } from "react";
+import type { Program } from "@/interfaces";
 
-import { Availabilites, Program } from "@/interfaces";
-
-import { Button } from "../Reused/atoms";
-import { ProgramsGridProps } from "./interfaces";
-import ProgramHOC from "./ProgramHOC";
+import CardGrid from "./CardGrid";
+import type { ProgramsGridProps } from "./interfaces";
 import styles from "./ProgramsGrid.module.css";
 
-const AVAILABILITIES: Availabilites[] = ["Now Playing", "Coming Soon", "Available"];
+const GROUPS: readonly { title: string; has: (program: Program) => boolean }[] = [
+  { title: "Showing now", has: (p) => !p.isExpired && p.availability === "Now Playing" },
+  { title: "In the library", has: (p) => !p.isExpired && p.availability === "Available" },
+  { title: "Coming soon", has: (p) => !p.isExpired && p.availability === "Coming Soon" },
+  { title: "Ended", has: (p) => Boolean(p.isExpired) && p.availability !== "Unavailable" },
+];
 
-const ProgramsGrid = ({ filteredPrograms, resetSearch, optionalId }: ProgramsGridProps) => {
-  // Pre-compute programs grouped by availability O(n) once
-  const programsByAvailability = useMemo(() => {
-    const grouped: Record<Availabilites, Program[]> = {
-      "Now Playing": [],
-      "Coming Soon": [],
-      Available: [],
-      Pending: [],
-      Unavailable: [],
-    };
-
-    Object.values(filteredPrograms).forEach((program) => {
-      if (grouped[program.availability]) {
-        grouped[program.availability].push(program);
-      }
-    });
-
-    return grouped;
-  }, [filteredPrograms]);
-
-  const getProgramsByAvailability = (availability: Availabilites) => {
-    return programsByAvailability[availability] ?? [];
-  };
-
-  const renderPrograms = (availability: Availabilites) => {
-    const programs = getProgramsByAvailability(availability);
-    if (programs.length === 0) return null;
-
+/** The titles of one collection, or of one search, by when they can be watched. */
+const ProgramsGrid = ({ programs, ...context }: ProgramsGridProps) =>
+  GROUPS.map(({ title, has }) => {
+    const group = programs.filter((program) => has(program));
     return (
-      <>
-        <h3>
-          {availability === "Available"
-            ? `${optionalId ?? ""} Library:`
-            : `${availability}${optionalId ? " on " + optionalId : ""}:`}
-        </h3>
-        <div className={styles.programsGrid}>
-          {programs.map((program) => (
-            <ProgramHOC key={program._id} program={program} locked={program.isExpired} />
-          ))}
-        </div>
-      </>
+      group.length > 0 && (
+        <section key={title} className={styles.group}>
+          <h2>{title}</h2>
+          <CardGrid programs={group} {...context} />
+        </section>
+      )
     );
-  };
-
-  return (
-    <div className={styles.wrapper}>
-      {resetSearch && (
-        <Button onClick={resetSearch} withTheme theme="light">
-          Back To My Programs
-        </Button>
-      )}
-      {AVAILABILITIES.map((availability) => (
-        <React.Fragment key={availability}>{renderPrograms(availability)}</React.Fragment>
-      ))}
-    </div>
-  );
-};
+  });
 
 export default ProgramsGrid;

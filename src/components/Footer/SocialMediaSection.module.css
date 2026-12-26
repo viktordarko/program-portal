@@ -1,87 +1,23 @@
-/* Theme variants */
-.theme-light {
-  --icon-fill: var(--color-text);
-  --icon-stroke: var(--color-text);
-}
-
-.theme-dark {
-  --icon-fill: none;
-  --icon-stroke: var(--color-text-secondary);
-}
-
-/* Color variants */
-.color-red {
-  --icon-hover-stroke: red;
-}
-
-.color-blue {
-  --icon-hover-stroke: blue;
-}
-
-.color-dd2a7b {
-  --icon-hover-stroke: #dd2a7b;
-}
-
-.color-888b8d {
-  --icon-hover-stroke: #888b8d;
-}
-
-/* Thickness variants. Values are tuned per icon: each pack draws on its own viewBox
-   scale, which is why 8 and 0.3 sit side by side rather than following one ramp. */
-.thickness-8 {
-  --icon-thickness: 8;
-}
-
-/* The Instagram icon requested this and it did not exist, so it silently rendered at the
-   `stroke-width: var(--icon-thickness, 1)` fallback. Follows the .thickness-8 mapping;
-   worth an eyeball against the row in a browser. */
-.thickness-7 {
-  --icon-thickness: 7;
-}
-
-.thickness-3 {
-  --icon-thickness: 0.3;
-}
-
 .container {
-  margin: 0.4em auto;
   display: flex;
-  justify-content: space-evenly;
-  width: 35%;
-
-  @media (max-width: 700px) {
-    width: 80%;
-  }
-
-  &:global(.scaledUp) {
-    .icon {
-      transform: scale(1.5);
-    }
-  }
+  gap: 0.5rem;
 }
 
 .icon {
-  cursor: pointer;
-  margin: 0.3rem auto;
-  transform: scale(1);
-  transition: transform 0.5s ease-in-out;
-}
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
 
-.icon > svg {
-  font-size: var(--font-size-icons);
-  fill: var(--icon-fill, none);
-  stroke: var(--icon-stroke, var(--color-text-secondary));
-  stroke-width: var(--icon-thickness, 1);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition:
-    transform 0.3s ease-out,
-    stroke 0.3s,
-    fill 0.3s;
-}
+  > svg {
+    font-size: var(--font-size-icons);
+    /* The icon packs mix filled and outlined shapes; both read in the text colour. */
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 0.3;
+  }
 
-.icon:hover > svg {
-  stroke: var(--icon-hover-stroke);
-  fill: var(--icon-hover-stroke);
-  transform: rotateY(360deg);
+  &:hover {
+    opacity: 0.7;
+  }
 }

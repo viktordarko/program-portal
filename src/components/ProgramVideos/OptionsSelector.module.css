@@ -1,24 +1,30 @@
 .optionsDiv {
-  margin: 0 auto 0.7em 10%;
+  display: grid;
+  padding: 0 1rem 0.75rem 3.1rem;
 }
 
 .option {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  cursor: pointer;
-  padding-bottom: 0.4rem;
-  gap: 0.3rem;
-  text-transform: capitalize;
-  text-shadow: var(--theme-text-shadow, 0 0 20px rgba(255, 255, 255, 0.35));
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0;
+  text-align: left;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 
   &.selected {
-    opacity: 0.4;
-    font-weight: bold;
+    font-weight: 700;
   }
 
   & > svg {
-    font-size: var(--font-size-base-button);
-    min-inline-size: fit-content;
+    flex: none;
   }
 }

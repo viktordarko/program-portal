@@ -1,9 +1,9 @@
 import type { ModulesStatus, NotesObject } from "@/components/ProgramVideos/interfaces";
 
 /**
- * Per-identity state for the mock API: what the original server kept in its
- * database. One JSON document per subject under `demo:user:<sub>`,
- * so a signed-in member and a guest never see each other's notes.
+ * Per-identity state for the mock API: what the original server kept in its database. One JSON
+ * document per subject under `demo:user:<sub>`, so a signed-in member and a guest never see each
+ * other's notes.
  *
  * Storage is injected rather than assumed. The browser gets localStorage; a browser that
  * blocks it, or the Node test runner, gets an in-memory map; tests swap in a fresh map per
@@ -19,13 +19,8 @@ export interface DemoProfile {
   given_name: string;
   family_name: string;
   nickname: string;
-  birthday: string;
-  facebook: string;
-  instagram: string;
   /** A Cloudinary URL from Auth0, or after an upload, a data URL held right here. */
   picture: string;
-  confirmed: boolean;
-  emailConsent: boolean;
 }
 
 export interface DemoUserRecord {
@@ -37,14 +32,7 @@ export interface DemoUserRecord {
   modulesStatus: Record<string, ModulesStatus>;
 }
 
-export interface SignupEntry {
-  email: string;
-  tags: string[];
-  receivedAt: string;
-}
-
 const RECORD_VERSION = 1;
-const SIGNUPS_KEY = "demo:signups";
 const userKey = (sub: string) => `demo:user:${sub}`;
 
 export const memoryStorage = (): StorageLike => {
@@ -103,8 +91,6 @@ const isUserRecord = (value: unknown): value is DemoUserRecord =>
   isRecordObject(value.notes) &&
   isRecordObject(value.modulesStatus);
 
-const isSignupList = (value: unknown): value is SignupEntry[] => Array.isArray(value);
-
 const read = <T>(key: string, guard: (value: unknown) => value is T): T | null => {
   const raw = storage().getItem(key);
   if (raw === null) return null;
@@ -125,10 +111,4 @@ export const writeUser = (sub: string, record: DemoUserRecord): void => {
 
 export const deleteUser = (sub: string): void => {
   storage().removeItem(userKey(sub));
-};
-
-export const readSignups = (): SignupEntry[] => read(SIGNUPS_KEY, isSignupList) ?? [];
-
-export const appendSignup = (entry: SignupEntry): void => {
-  storage().setItem(SIGNUPS_KEY, JSON.stringify([...readSignups(), entry]));
 };

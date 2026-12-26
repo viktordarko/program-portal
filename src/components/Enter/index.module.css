@@ -1,0 +1,21 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.5rem;
+  min-height: 65dvh;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 4rem var(--page-gutter);
+
+  p {
+    max-width: 52ch;
+    font-size: 1.15rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}

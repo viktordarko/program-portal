@@ -1,0 +1,22 @@
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  a {
+    display: inline-block;
+    padding: 0.6rem 0;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  li + li::before {
+    content: "/" / "";
+    margin: 0 0.6rem;
+    color: var(--color-text-muted);
+  }
+
+  li[aria-current] {
+    color: var(--color-text-muted);
+  }
+}
