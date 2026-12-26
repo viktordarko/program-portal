@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { handleLinkGeneratorVideoPage } from "@/components/Reused/handlers";
+import { filmAccess } from "@/components/Reused/handlers";
 import { processUserProgramsForAvailability } from "@/components/Reused/handlers/programProcessing";
 import { decideVideoAccess } from "@/mocks/access";
 import { CATALOG } from "@/mocks/seed";
 import { GUEST_IDENTITY } from "@/mocks/subject";
 import { newUserRecord, toLoggedInUser } from "@/mocks/users";
+
+vi.mock("@/mocks/seed", () => import("../fixtures/catalog"));
 
 const user = toLoggedInUser(GUEST_IDENTITY, newUserRecord(GUEST_IDENTITY));
 const { sortedParentPrograms, sortedAllValidProgramInfo } = processUserProgramsForAvailability(
@@ -51,15 +53,15 @@ describe("decideVideoAccess agrees with the grid", () => {
     expect(cards.some((card) => card.isExpired)).toBe(true);
   });
 
-  it("answers 200 or 204 for every card the grid renders as playable", () => {
+  it("answers 200 or 204 to every watch link the film pages offer", () => {
     const checked: string[] = [];
     for (const card of cards) {
-      const link = handleLinkGeneratorVideoPage({ program: card, locked: card.isExpired });
-      // "" is a disabled card; "?combo=" only filters the grid and never opens a watch page.
-      if (!link || link.startsWith("?")) continue;
+      const access = filmAccess(card);
+      // A collection opens on the grid and never has a watch page.
+      if (access.state !== "open" || card.programs) continue;
 
-      const url = new URL(link, "http://grid.test");
-      const programId = url.pathname.split("/")[2] ?? "";
+      const url = new URL(access.watchLink, "http://grid.test");
+      const programId = url.pathname.split("/").at(-1) ?? "";
       const combo = url.searchParams.get("combo") ?? "";
       const decision = decideVideoAccess({ user, catalog: CATALOG, programId, combo });
 

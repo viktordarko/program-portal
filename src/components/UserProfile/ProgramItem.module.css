@@ -1,88 +1,53 @@
 .wrapper {
-  --valid-membership: #d0ba98;
-  --valid-program: #b8b6b0;
-
-  width: fill-available;
-  width: -webkit-fill-available;
-  width: -moz-available;
-  max-width: 100%;
-
-  composes: g-grid-centered from global;
-
-  grid-template-columns: 4fr 2fr;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "programDetails includedProgramsToggle"
     "nestedPrograms nestedPrograms";
+  gap: 0 1.5rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--hairline);
 
-  @media (max-width: 440px) {
-    padding: 0 2%;
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
     grid-template-areas:
       "programDetails"
       "includedProgramsToggle"
       "nestedPrograms";
-    border-bottom: 1px solid var(--valid-program);
   }
+}
 
-  .programDetails {
-    grid-area: programDetails;
-  }
+.programDetails {
+  grid-area: programDetails;
+}
 
-  .includedProgramsToggle {
-    grid-area: includedProgramsToggle;
-  }
+.includedProgramsToggle {
+  grid-area: includedProgramsToggle;
+}
 
-  .nestedPrograms {
-    grid-area: nestedPrograms;
-  }
+.nestedPrograms {
+  grid-area: nestedPrograms;
 }
 
 .baseParagraph {
   composes: programDetails;
-  composes: g-flex-row-centered from global;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
 
-  justify-content: space-between;
-  width: fill-available;
-  width: -webkit-fill-available;
-  width: -moz-available;
-
-  max-width: 100%;
-  color: var(--valid-membership);
-  text-decoration: none;
-
-  &.expired {
+  &.expired .details {
     color: var(--color-accent);
-    text-decoration: line-through;
-  }
-
-  &.lifetime {
-    color: var(--valid-program);
-  }
-
-  &.lifetimeChild {
-    color: var(--color-text-light);
   }
 }
 
 .details {
-  color: inherit;
-  overflow-wrap: break-word;
-  text-align: end;
-  text-wrap: balance;
+  color: var(--color-text-muted);
+}
 
-  /* if pretty is supported apply if not balance */
-  @supports (text-wrap: pretty) {
-    text-wrap: pretty;
-  }
-
-  &.programName {
-    font-size: 1.1rem;
-    font-weight: bold;
-    font-family: var(--font-secondary);
-    text-align: initial;
-
-    @media (max-width: 700px) {
-      font-size: 1rem;
-    }
-  }
+.programName {
+  color: var(--color-text);
+  font-size: 1.1rem;
+  font-weight: 700;
 }

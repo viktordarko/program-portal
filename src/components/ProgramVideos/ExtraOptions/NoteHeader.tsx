@@ -14,17 +14,14 @@ const NoteHeader = (props: NoteHeaderProps) => {
       date,
       time,
       onTimeClick,
-      editingNoteId,
-      noteTimestamp,
+      isEditing,
       charactersLeft,
       onEdit,
       onDelete,
+      editButtonId,
       showCharCounter = false,
     } = props;
-    const isEditingExistingNote = Boolean(
-      editingNoteId && noteTimestamp && editingNoteId === noteTimestamp,
-    );
-    const isCounterMode = showCharCounter || isEditingExistingNote;
+    const isCounterMode = showCharCounter || isEditing;
 
     const DeleteAction = isMobile ? (
       <button
@@ -36,18 +33,24 @@ const NoteHeader = (props: NoteHeaderProps) => {
         <TrashIcon aria-hidden="true" focusable="false" />
       </button>
     ) : (
-      <Button aria-label="Delete note" style={{ color: "black" }} onClick={onDelete}>
-        DELETE
+      <Button type="button" aria-label="Delete note" onClick={onDelete}>
+        Delete
       </Button>
     );
 
     const EditAction = isMobile ? (
-      <button type="button" className={styles.iconButton} aria-label="Edit note" onClick={onEdit}>
+      <button
+        type="button"
+        id={editButtonId}
+        className={styles.iconButton}
+        aria-label="Edit note"
+        onClick={onEdit}
+      >
         <PencilIcon aria-hidden="true" focusable="false" />
       </button>
     ) : (
-      <Button aria-label="Edit note" style={{ color: "black" }} onClick={onEdit}>
-        EDIT
+      <Button type="button" id={editButtonId} aria-label="Edit note" onClick={onEdit}>
+        Edit
       </Button>
     );
 
@@ -55,20 +58,11 @@ const NoteHeader = (props: NoteHeaderProps) => {
       <div className={styles.headerRow}>
         <div className={styles.leftGroup}>
           <span className={styles.styledSpan}>On: {date}</span>
-          <span
-            className={styles.timeSpan}
-            onClick={onTimeClick}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onTimeClick();
-              }
-            }}
-          >
-            {time && `At: ${time}`}
-          </span>
+          {time && (
+            <button type="button" className={styles.timeSpan} onClick={onTimeClick}>
+              At: {time}
+            </button>
+          )}
         </div>
 
         <div className={styles.headerButtonsDiv}>
@@ -77,7 +71,7 @@ const NoteHeader = (props: NoteHeaderProps) => {
               <span className={styles.charCounter} style={{ color: counterColor }}>
                 {charactersLeft}
               </span>
-              {isEditingExistingNote && DeleteAction}
+              {isEditing && DeleteAction}
             </>
           ) : (
             <>

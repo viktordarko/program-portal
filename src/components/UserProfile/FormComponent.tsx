@@ -33,7 +33,7 @@ const FormComponent = ({ loggedInUser, logOut }: FormComponentProps) => {
   return (
     <Form formFields={formFields} onSubmit={onSubmit}>
       <Button withTheme type="submit" disabled={isPending}>
-        Update Information
+        Save changes
       </Button>
       <Button withTheme onClick={logOut} type="button">
         Log out

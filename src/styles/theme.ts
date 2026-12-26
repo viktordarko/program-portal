@@ -5,7 +5,7 @@ const theme = createTheme({
     mode: "dark",
   },
   typography: {
-    fontFamily: "Helvetica Neue, Helvetica, sans-serif",
+    fontFamily: "var(--font-main)",
   },
   components: {
     MuiFilledInput: {
@@ -27,45 +27,13 @@ const theme = createTheme({
             borderBottom: "1px solid var(--color-text)",
           },
         },
-        input: {
-          "&.Mui-disabled": {
-            WebkitTextFillColor: "gray",
-          },
-        },
-      },
-    },
-    MuiInputBase: {
-      styleOverrides: {
-        root: {
-          "@media (max-width:700px)": {
-            fontSize: "0.9rem",
-          },
-          "&.Mui-disabled": {
-            color: "gray",
-          },
-        },
-      },
-    },
-    MuiFormHelperText: {
-      styleOverrides: {
-        root: {
-          "&.Mui-disabled": {
-            color: "gray",
-          },
-        },
       },
     },
     MuiInputLabel: {
       styleOverrides: {
         root: {
-          "@media (max-width:700px)": {
-            fontSize: "0.9rem",
-          },
           "&.Mui-focused:not(.Mui-error)": {
             color: "var(--color-text)",
-          },
-          "&.Mui-disabled": {
-            color: "gray",
           },
         },
       },
@@ -74,22 +42,6 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           margin: "0.5rem 0",
-        },
-      },
-    },
-    MuiFormControlLabel: {
-      styleOverrides: {
-        root: {
-          margin: "0 auto",
-        },
-      },
-    },
-    MuiCheckbox: {
-      styleOverrides: {
-        root: {
-          "&.Mui-checked": {
-            color: "var(--color-text)",
-          },
         },
       },
     },

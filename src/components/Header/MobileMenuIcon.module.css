@@ -1,11 +1,10 @@
 .menuIcon {
-  line-height: inherit;
-  transition: transform 0.3s ease;
-  font-size: small;
-
-  &.isOpen {
-    transform: rotate(180deg);
-  }
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.6rem;
 
   svg {
     font-size: var(--font-size-icons);

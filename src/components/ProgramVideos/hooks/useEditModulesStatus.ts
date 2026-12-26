@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 
 import { useAuth } from "@/context/useAuth";
-import { AUTH_FAILURE_MESSAGE } from "@/utilities/auth";
+import { ApiError, apiFetch, errorMessage } from "@/utilities/api";
 
 import { ModulesStatus, VideosQueryData } from "../interfaces";
 import { applyModulesStatus } from "./cacheUpdaters";
@@ -14,33 +14,19 @@ const editModulesStatusOnServer = async ({
   getAccessTokenSilently,
 }: PatchModulesStatusProps) => {
   try {
-    const accessToken = await getAccessTokenSilently();
-    const response = await fetch(
-      `${import.meta.env.VITE_BACKEND_URL}/api/update-completed-modules/`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({
-          programId,
-          modulesStatus,
-        }),
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      },
-    );
-    if (response.status === 401) {
-      throw new Error(AUTH_FAILURE_MESSAGE);
-    }
-    if (!response.ok) {
-      throw new Error(`${response.status} - ${response.statusText}`);
+    const response = await apiFetch("update-completed-modules/", {
+      method: "PATCH",
+      json: { programId, modulesStatus },
+      getAccessTokenSilently,
+    });
+    // 304 is this route's way of saying the server already holds exactly this status.
+    if (!response.ok && response.status !== 304) {
+      throw new ApiError(response.status, `${response.status} ${response.statusText}`.trim());
     }
     return modulesStatus;
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
-    toast.error(errorMessage);
-    throw new Error(errorMessage, { cause: error });
+    toast.error(errorMessage(error));
+    throw error;
   }
 };
 

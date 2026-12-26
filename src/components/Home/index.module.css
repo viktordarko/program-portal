@@ -1,0 +1,73 @@
+.hero {
+  --focus-ring: #ffffff;
+
+  display: grid;
+  background-color: var(--velvet);
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    min-height: min(100svh - var(--header-height), 62vw);
+  }
+}
+
+.words {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  padding: clamp(2rem, 4vw, 4rem) var(--page-gutter);
+}
+
+.title:is(h1) {
+  max-width: min(100%, 78svh);
+}
+
+.lead {
+  max-width: 40ch;
+  font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Three frames side by side, like a strip of film held up to the light. */
+.triptych {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+
+    @media (min-width: 900px) {
+      height: 100%;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+  }
+
+  @media (min-width: 900px) {
+    position: relative;
+
+    img {
+      position: absolute;
+      inset-block: 0;
+      width: calc(100% / 3);
+
+      &:nth-child(2) {
+        left: calc(100% / 3);
+      }
+
+      &:nth-child(3) {
+        left: calc(200% / 3);
+      }
+    }
+  }
+}

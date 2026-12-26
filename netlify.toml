@@ -1,8 +1,7 @@
 # Netlify build for a Vite single-page app.
 #
-# Redirects are not here on purpose: `public/_redirects` already sends every path to
-# index.html with a 200 so deep links like /landing/tier-3 survive a hard refresh, and one
-# place to look for them beats two.
+# Redirects are not here on purpose: `public/_redirects` already sends every path to index.html
+# with a 200 so a deep link survives a hard refresh, and one place to look for them beats two.
 
 [build]
 command = "pnpm build"
@@ -14,3 +13,36 @@ NODE_VERSION = "24"
 # Environment variables belong in Site configuration → Environment variables, never in this
 # file: it is public, and every VITE_* value is inlined into the JavaScript bundle at build
 # time anyway. See .env.example for the list and README "Configuration" for what each does.
+
+# Every file in /assets has its content hash in its name, so it can be kept for ever.
+[[headers]]
+for = "/assets/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+for = "/*"
+[headers.values]
+X-Content-Type-Options = "nosniff"
+Referrer-Policy = "strict-origin-when-cross-origin"
+Permissions-Policy = "camera=(), geolocation=(), microphone=(), payment=()"
+Strict-Transport-Security = "max-age=31536000"
+# What the site loads, and from where: images from Cloudinary, films in Vimeo's player, and
+# Auth0 when a tenant is configured. Styles allow inline because MUI writes its own at runtime.
+# Cloudinary is under connect-src as well: the service worker that answers the API passes every other
+# request on with a fetch of its own, pictures included, and that is the rule a fetch answers to.
+Content-Security-Policy = """
+default-src 'self';
+script-src 'self';
+style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob: https://res.cloudinary.com;
+font-src 'self' data:;
+media-src 'self' https://res.cloudinary.com;
+frame-src https://player.vimeo.com https://*.auth0.com;
+connect-src 'self' https://res.cloudinary.com https://*.auth0.com https://vimeo.com;
+worker-src 'self' blob:;
+manifest-src 'self';
+object-src 'none';
+base-uri 'self';
+form-action 'self';
+frame-ancestors 'none'"""

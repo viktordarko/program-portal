@@ -1,7 +1,7 @@
-import { User } from "@auth0/auth0-react";
 import { Control, FieldErrors, FieldValues, UseFormRegister } from "react-hook-form";
 
 import { ProgramModule } from "@/components/ProgramVideos/interfaces";
+import type { AuthUser } from "@/utilities/auth";
 
 /** Every API error/ack body carries a human-readable message. */
 export interface ApiMessageResponse {
@@ -19,35 +19,21 @@ export interface DataForForm extends FieldValues {
   given_name: string;
   family_name: string;
   nickname: string;
-  birthday: string;
-  facebook: string;
-  instagram: string;
 
   picture?: string;
   imageFile?: File | null;
   email?: string;
-  emailConsent?: boolean;
 }
 
-export interface LoggedInUser extends User {
+export interface LoggedInUser extends AuthUser {
   _id: string;
   email: string;
   picture: string;
   given_name: string;
   family_name: string;
   nickname: string;
-  birthday: string;
-  facebook: string | null;
-  instagram: string | null;
   programs: Record<string, ProgramsOfUser>;
   customExpiryDates: CustomAvailability;
-  isActive: boolean;
-  confirmed: boolean;
-  userLevel: MembershipLevelProps;
-
-  isAdmin?: boolean;
-  deactivateReason?: string;
-  isCached?: boolean;
 }
 
 export interface HeaderMenuProps {
@@ -62,8 +48,6 @@ export interface FormFields {
   id: string;
   label: string;
   validation?: { required?: boolean };
-  helperText?: string;
-  disabled?: boolean;
   defaultValue: string;
 }
 
@@ -80,34 +64,7 @@ export interface SectionProps {
   authenticatedOnly?: boolean;
 }
 
-interface ProgramDataRequirements {
-  _id: string;
-  name: string;
-  type: string;
-  details: string;
-  level: number;
-}
-
-interface ProgramDataImages {
-  bannerImgSrc: string;
-}
-
 export type Availabilites = "Now Playing" | "Coming Soon" | "Available" | "Pending" | "Unavailable";
-
-export interface ProgramData {
-  images: ProgramDataImages;
-  requirement: ProgramDataRequirements;
-  gradientColor?: string;
-}
-
-export interface ContactPageInfo {
-  id: string;
-  label: string;
-  contactInfo: string;
-  icon: React.ComponentType;
-  color: string;
-  thickness: string;
-}
 
 export interface ProgramsOfUser {
   programId: string;
@@ -132,15 +89,45 @@ export interface ModifiedProgramWithExpiryDetails {
   programs?: ModifiedProgramWithExpiryDetails[];
 }
 
+/** One line of a film's billing block: `{ role: "Music by", names: "Jan Morgenstern" }`. */
+export interface FilmCredit {
+  role: string;
+  names: string;
+}
+
+/**
+ * What makes a program a film. The licence fields are not decoration: every film here is openly
+ * licensed on the condition that its makers are credited wherever it is shown, so
+ * `tests/catalogue/films.test.ts` fails when a film lacks them.
+ */
+export interface FilmDetails {
+  directors: string[];
+  year: number;
+  /** Running time in seconds. */
+  runtime: number;
+  synopsis: string;
+  credits: FilmCredit[];
+  licence: { name: string; url: string };
+  /** The credit line the rights holder asks for. */
+  attribution: string;
+  /** The film's own page, where the licence and the credit line can be checked. */
+  source: string;
+  /** Shown when a film is not for every viewer. */
+  advisory?: string;
+}
+
 export interface Program {
   _id: string;
   name: string;
-  details: string | undefined;
-  registration: string | undefined;
-  videoTrailer: string | undefined;
-  bannerImgSrc: string | undefined;
-  squareImgSrc: string | undefined;
-  posterImgSrc: string | undefined;
+  /**
+   * These five are always present on a catalog document and may be `null`: the key never goes
+   * missing, the value does.
+   */
+  details: string | null;
+  videoTrailer: string | null;
+  bannerImgSrc: string | null;
+  squareImgSrc: string | null;
+  posterImgSrc: string | null;
   availability: Availabilites;
   hideFromPrograms: boolean;
 
@@ -148,11 +135,7 @@ export interface Program {
   programs?: ProgramsOfCombo[];
   isMembership?: boolean;
   isBundle?: boolean;
-  isFree?: boolean;
   expiryDate?: Exclude<ExpiryDateType, "default" | "same">;
-  createdAt?: YYYYMMDD | null;
-
-  newDesign?: boolean;
 
   /**
    * Per-program colour scheme, driving the `--theme-*` tokens in programVideos.css.
@@ -161,40 +144,13 @@ export interface Program {
    */
   theme?: "dark" | "light";
 
+  /** Present on films, absent on passes, directors and series. */
+  film?: FilmDetails;
+  /** What a bundle gathers: one person's films, one run of them, or a season chosen by the house. */
+  collection?: "director" | "series" | "season";
+  /** What a pass, director or series is, in a sentence. Films carry a synopsis instead. */
+  summary?: string;
+
   isIncludedOnCombo?: string[];
   isExpired?: boolean;
-}
-
-export interface BufferPageProgramInfo {
-  backgroundImgSrc?: string;
-  imInImgSrc?: string;
-  imInDownloadLink?: string;
-  facebookGroupLink?: string;
-}
-
-export interface MembershipLevelProps {
-  level: number;
-  membershipText: string;
-  color: string;
-  isAuthorized: boolean;
-}
-
-export interface Product {
-  _id: string;
-  category: string;
-  description: string;
-  imageSource: string;
-  name: string;
-  price: number;
-  source: string;
-  stock: number;
-}
-
-//Coverflow
-
-export interface CoverflowProgram {
-  name: string;
-  subtitle: string;
-  link: string;
-  source: string;
 }

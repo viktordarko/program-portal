@@ -1,8 +1,6 @@
 /**
- * The only file allowed to spell out the Cloudinary host. Every image URL in the app is
- * built here from the cloud name in the environment, and seed/content JSON carries a
- * `{{CDN}}` placeholder that `expandMedia` fills in at load time — so switching accounts
- * is one env var.
+ * The only file that spells out the Cloudinary host. Every image URL in the app is built here from
+ * the cloud name in the environment, so switching accounts is one env var.
  */
 export const CLOUD_NAME: string = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "";
 
@@ -12,24 +10,12 @@ if (!CLOUD_NAME && import.meta.env.DEV) {
 
 export const CDN = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
 
-/** Named transformations the portal expects to exist in the Cloudinary account. */
-export type NamedTransformation =
-  | "programImage"
-  | "lockedProgram"
-  | "logo"
-  | "smallLogo"
-  | "landingPage"
-  | "landingPageMobile"
-  | "homebanners";
-
-/** `asset("portal/logo-white", "logo")` → `${CDN}/t_logo/portal/logo-white`. */
-export const asset = (publicId: string, transformation?: NamedTransformation): string =>
-  transformation ? `${CDN}/t_${transformation}/${publicId}` : `${CDN}/${publicId}`;
-
 /**
- * Replaces every `{{CDN}}` placeholder in a JSON-serialisable value. Round-tripping through
- * JSON only rewrites string contents, so the shape that goes in is the shape that comes out.
+ * The named transformations the Cloudinary account has to define. It runs with strict
+ * transformations on, so nothing else is delivered: `scripts/assets/upload.mjs` creates them.
  */
-export const expandMedia = <T>(value: T): T =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- shape-preserving, see above
-  JSON.parse(JSON.stringify(value).replaceAll("{{CDN}}", CDN)) as T;
+export type NamedTransformation = "programImage" | "landingPage" | "landingPageMobile";
+
+/** `asset("portal/cards/sintel", "programImage")` → `${CDN}/t_programImage/portal/cards/sintel`. */
+export const asset = (publicId: string, transformation: NamedTransformation): string =>
+  `${CDN}/t_${transformation}/${publicId}`;

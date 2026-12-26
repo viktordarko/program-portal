@@ -1,15 +1,12 @@
 .subtitle {
-  cursor: pointer;
-  margin: 0.5rem;
+  min-height: 2.75rem;
   margin-bottom: 1.5rem;
-  text-align: center;
-  line-height: 1.5;
-  text-underline-offset: 0.4rem;
-  font-weight: 300;
+  padding: 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
 
   &.active {
-    text-decoration: underline wavy var(--color-text);
-    -webkit-text-decoration: underline wavy var(--color-text);
-    font-weight: normal;
+    border-bottom-color: var(--velvet);
   }
 }

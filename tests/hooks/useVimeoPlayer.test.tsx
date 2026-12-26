@@ -85,7 +85,7 @@ const inlineOptionsHarness = () => (
 );
 
 const Harness = ({ videoUrl = VIDEO, options = STABLE_OPTIONS, ...rest }: HarnessProps) => {
-  const { playerRef } = useVimeoPlayer({ videoUrl, options, ...rest });
+  const { playerRef } = useVimeoPlayer({ videoUrl, title: "A film", options, ...rest });
   return <div ref={playerRef} data-testid="mount" />;
 };
 
@@ -104,6 +104,19 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
+
+// the hook's own effect runs first, so the player exists by the time this fires
+const Seeker = ({ seconds }: { seconds: number }) => {
+  const { playerRef, setTimeTo } = useVimeoPlayer({
+    videoUrl: VIDEO,
+    title: "A film",
+    options: STABLE_OPTIONS,
+  });
+  useEffect(() => {
+    setTimeTo(seconds);
+  }, [setTimeTo, seconds]);
+  return <div ref={playerRef} />;
+};
 
 describe("useVimeoPlayer", () => {
   it("creates exactly one player for a video", async () => {
@@ -194,34 +207,23 @@ describe("useVimeoPlayer", () => {
   });
 
   it("seeks through setTimeTo once the player exists", async () => {
-    // the hook's own effect runs first, so the player exists by the time this fires
-    const Seeker = ({ seconds }: { seconds: number }) => {
-      const { playerRef, setTimeTo } = useVimeoPlayer({
-        videoUrl: VIDEO,
-        options: STABLE_OPTIONS,
-      });
-      useEffect(() => {
-        setTimeTo(seconds);
-      }, [setTimeTo, seconds]);
-      return <div ref={playerRef} />;
-    };
     render(<Seeker seconds={90} />);
     await settle();
     expect(instances[0]?.currentTime).toBe(90);
   });
 });
 
-describe("embed URL", () => {
-  /** The iframe the hook mounts carries every player parameter in its src. */
-  const srcFor = async (
-    videoUrl: string,
-    options?: Parameters<typeof useVimeoPlayer>[0]["options"],
-  ) => {
-    const { container } = render(<Harness videoUrl={videoUrl} options={options} />);
-    await settle();
-    return container.querySelector("iframe")?.getAttribute("src") ?? null;
-  };
+/** The iframe the hook mounts carries every player parameter in its src. */
+const srcFor = async (
+  videoUrl: string,
+  options?: Parameters<typeof useVimeoPlayer>[0]["options"],
+) => {
+  const { container } = render(<Harness videoUrl={videoUrl} options={options} />);
+  await settle();
+  return container.querySelector("iframe")?.getAttribute("src") ?? null;
+};
 
+describe("embed URL", () => {
   it.each([
     ["a share link", "https://vimeo.com/123456789"],
     ["a player embed URL", "https://player.vimeo.com/video/123456789"],
@@ -229,6 +231,27 @@ describe("embed URL", () => {
     ["a bare numeric id", "123456789"],
   ])("resolves %s to the same video", async (_label, input) => {
     expect(await srcFor(input)).toContain("player.vimeo.com/video/123456789");
+  });
+
+  it.each([
+    "https://vimeo.com/123456789/abcdef12",
+    "https://player.vimeo.com/video/123456789?h=abcdef12",
+  ])(
+    "keeps the privacy hash of %s, without which Vimeo refuses an unlisted video",
+    async (input) => {
+      expect(await srcFor(input)).toContain("h=abcdef12");
+    },
+  );
+
+  it("does not read a channel or a look-alike domain as a video", async () => {
+    expect(await srcFor("https://vimeo.com/channels/staffpicks")).toBeNull();
+    expect(await srcFor("https://notvimeo.com/123456789")).toBeNull();
+  });
+
+  it("names the frame after the film", async () => {
+    const { container } = render(<Harness videoUrl={VIDEO} />);
+    await settle();
+    expect(container.querySelector("iframe")?.title).toBe("A film");
   });
 
   it("mounts nothing for an unparseable video reference", async () => {
@@ -254,6 +277,13 @@ describe("embed URL", () => {
     expect(src).toContain("background=0");
     expect(src).toContain("loop=0");
     expect(src).toContain("controls=1");
+  });
+
+  it("grants the iframe the permissions Vimeo's protected streams need", async () => {
+    const { container } = render(<Harness videoUrl={VIDEO} />);
+    await settle();
+    expect(container.querySelector("iframe")?.allow).toContain("encrypted-media");
+    expect(container.querySelector("iframe")?.allow).toContain("fullscreen");
   });
 
   it("always autoplays", async () => {

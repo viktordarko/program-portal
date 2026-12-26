@@ -1,28 +1,23 @@
 .optionsContainer {
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  width: 100%;
-  z-index: 1;
-  position: relative;
-  top: auto;
-  left: auto;
-  border-bottom: 1px solid var(--theme-border, gray);
-  padding: 1em 0 0;
-  /* Five options do not fit one line on a narrow viewport; without these they
-     overflow the container instead of wrapping. */
   flex-wrap: wrap;
-  max-width: 100%;
+  gap: 0 1.75rem;
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .categoryHeader {
-  text-transform: capitalize;
-  cursor: pointer;
-  padding: 0.2em 0.4em;
-  text-shadow: var(--theme-text-shadow, 0 0 6px rgba(0, 0, 0, 0.4));
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  margin: 0 0 -1px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 
   &.active {
-    font-weight: bold;
-    border-bottom: solid 0.1em;
+    border-bottom-color: var(--velvet);
   }
 }

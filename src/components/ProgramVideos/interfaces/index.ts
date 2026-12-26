@@ -63,21 +63,17 @@ export interface UserModulesAndNotes {
   notes: NotesObject | Record<string, never>;
 }
 
-type OptionalProgramVideoItems = {
-  summary?: string | null;
-  homework?: string | null;
-  workBook?: string | null;
-  workBookFr?: string | null;
-};
-
-interface ProgramVideoItem extends OptionalProgramVideoItems {
+interface ProgramVideoItem {
   url: string;
   videoName: string;
+  /** Said instead of the module's own summary while this video is the one chosen. */
+  summary?: string | null;
 }
 
-export interface ProgramModule extends Required<OptionalProgramVideoItems> {
+export interface ProgramModule {
   moduleName: string;
   videos: ProgramVideoItem[];
+  summary: string | null;
 }
 export interface ProgramVideos {
   [key: string]: ProgramModule;
@@ -129,16 +125,19 @@ export interface ExistingNoteHeaderProps extends NoteHeaderBaseProps {
   onTimeClick: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  editingNoteId?: number;
-  noteTimestamp: number;
+  isEditing: boolean;
+  /** Where the focus goes back to when an edit ends. */
+  editButtonId: string;
 }
 
 export type NoteHeaderProps = ExistingNoteHeaderProps | NewNoteHeaderProps;
 
 export interface NoteEditorBodyProps {
   name: string | number;
-  inputRef: React.RefObject<HTMLTextAreaElement | null> | null;
-  value?: string | undefined;
+  /** What the note is, for whoever cannot see the line above it. */
+  label: string;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  value: string;
   readOnly?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
@@ -155,18 +154,19 @@ export interface UserNotesProps extends BaseUserProps {
   videoToPlay: string;
 }
 
-export interface VisibleUserNotesProps extends BaseUserProps {
+export interface ExistingNoteProps extends BaseUserProps {
   selectedModule: string;
-  notesToRender: Note[];
+  note: Note;
+  /** Called when the note has gone, and the button that was in focus with it. */
+  onDeleted: () => void;
 }
 
 export interface OptionsTitlesProps {
   optionSelected: string;
   setUserSelectedContent: React.Dispatch<React.SetStateAction<UserSelectedContent>>;
-  isWorkbookValid: boolean;
-  isHomeworkValid: boolean;
   isSummaryValid: boolean;
-  isMobile: boolean;
+  /** The parts are the first tab, for want of room beside the film. */
+  partsInTabs: boolean;
   isTrailerPlaying: boolean;
 }
 
@@ -177,6 +177,7 @@ export interface CompletedButtonProps extends BaseUserProps {
 
 export interface VideoProps extends CompletedButtonProps {
   programVideo: string;
+  title: string;
   isTrailerPlaying: boolean;
   shouldModuleBeUpdatedOnEnd: boolean;
 }
@@ -191,7 +192,8 @@ export interface ModuleButtonsProps extends BaseUserProps, BaseVideoStateProps {
 export interface ExtraOptionsProps extends ModuleButtonsProps {
   optionSelected: string;
   notes: NotesObject;
-  isMobile: boolean;
+  /** The parts are the first tab, for want of room beside the film. */
+  partsInTabs: boolean;
 }
 
 export interface OptionsSelectorProps extends BaseVideoStateProps {

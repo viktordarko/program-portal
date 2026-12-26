@@ -45,9 +45,11 @@ const AlertComponent = ({
           <DialogContentText id="alert-dialog-description">{content}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleConfirm}>{confirmation}</Button>
-          <Button onClick={handleClose} autoFocus>
-            CANCEL
+          <Button type="button" onClick={handleConfirm}>
+            {confirmation}
+          </Button>
+          <Button type="button" onClick={handleClose} autoFocus>
+            Cancel
           </Button>
         </DialogActions>
       </Dialog>

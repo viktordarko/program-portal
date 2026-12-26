@@ -1,26 +1,26 @@
 .container {
-  composes: g-flex-column-centered from global;
-  align-items: center;
-  margin: 1em 0 3em;
-  text-align: center;
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+  min-height: 60dvh;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 4rem var(--page-gutter);
+}
+
+.reason {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: center;
   align-items: center;
-}
+  gap: 1.5rem;
 
-.link {
-  color: black;
-}
-
-.errorDetails {
-  font-size: 0.75em;
-  line-height: 1.35;
-  white-space: pre-wrap;
-  word-break: break-word;
-  text-align: left;
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 }

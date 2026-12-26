@@ -1,27 +1,26 @@
 import dayjs from "dayjs";
 
+import { type CatalogueId, COLLECTION_BY_ID, type CollectionId } from "@/catalogue/collections";
+import { FILM_BY_ID, FILM_IDS, type FilmId } from "@/catalogue/films";
+import { card, poster } from "@/catalogue/media";
 import type { ProgramModule } from "@/components/ProgramVideos/interfaces";
-import { expandMedia } from "@/config/cloudinary";
 import type {
-  BufferPageProgramInfo,
   CustomAvailability,
-  Product,
   Program,
   ProgramsOfCombo,
   ProgramsOfUser,
   YYYYMMDD,
 } from "@/interfaces";
+import { formatDirectors } from "@/utilities/film";
 
 /**
- * The demo dataset: the catalog the mock serves to everyone, and the grants every
- * signed-in identity receives.
+ * The database behind the mock API: the catalogue it serves to everyone, and what every visitor
+ * holds. The films themselves live in `src/catalogue`; this file decides who may open them.
  *
- * Every date is relative to today, so the active/expired split the grid shows never rots.
- * Every image is a `{{CDN}}` placeholder that `expandMedia` resolves against the configured
- * Cloudinary cloud; README "Assets" lists the public ids to upload.
- *
- * The grants exercise each rule in docs/ACCESS_RULES.md at least once; the comment next to
- * each one says which.
+ * Every date is relative to today, so a season that "ended two months ago" always has. The guest's
+ * passes and tickets exercise the rules in docs/ACCESS_RULES.md; the comment next to each says
+ * which. The rules' own tests run on `tests/fixtures/catalog.ts`, so the programme can change
+ * without touching them.
  */
 
 const day = (offset: number): YYYYMMDD => {
@@ -31,231 +30,197 @@ const day = (offset: number): YYYYMMDD => {
 };
 
 export const SEED_DATES = {
-  /** The top-level membership: active for another year. */
-  membership: day(365),
-  dated: day(90),
-  past: day(-30),
-  /** What a "default" grant resolves to when the catalog document carries an expiry. */
-  catalogDefault: day(180),
-  bundleExpired: day(-60),
-  retired: day(200),
-  stale: day(-10),
-  /** Linked into the archive bundle long before it lapsed: readable under Rule 0. */
-  legacyAdded: day(-400),
-  /** Linked in after the archive bundle lapsed: locked by Rule 0. */
-  lateAdded: day(-5),
+  festivalPass: day(365),
+  /** The day "The first open movies" closes, for everyone. */
+  seasonCloses: day(180),
+  /** The day the Sardinian films leave the festival. */
+  sardiniaLeaves: day(90),
+  /** The visitor's ticket for "Two dimensions" ran out two months ago. */
+  ticketEnded: day(-60),
+  seasonOpened: day(-400),
+  addedAfterwards: day(-5),
 };
 
-/**
- * Public Vimeo videos standing in for course content. Swap in your own ids; the player
- * accepts a share URL or a bare numeric id.
- */
-export const DEMO_VIDEOS = {
-  trailer: "76979871",
-  lessonA: "1084537",
-  lessonB: "76979871",
+const link = (
+  programId: CatalogueId,
+  over: Partial<Omit<ProgramsOfCombo, "programId">> = {},
+): ProgramsOfCombo => ({ programId, expiryDate: "same", availability: "Available", ...over });
+
+/** The page that presents an entry. Films without one of their own point at their director's. */
+const landing = (slug: CollectionId | FilmId) => `/landing/${slug}`;
+
+const PASSES: Partial<Record<CollectionId, ProgramsOfCombo[]>> = {
+  "festival-pass": [
+    link("pablo-vazquez"),
+    link("hjalti-hjalmarsson"),
+    link("colin-levy"),
+    link("andy-goralczyk"),
+    link("vincent-moon"),
+    link("sam-muirhead"),
+    // A season closes for everyone on the same day, so the link defers to the season's own date.
+    link("first-open-movies", { expiryDate: "default" }),
+  ],
+  // The ladder nests: Weekend opens everything Matinee does, and Festival everything Weekend does.
+  "weekend-pass": [
+    link("caminandes"),
+    link("solo-shorts"),
+    link("colin-levy"),
+    link("andy-goralczyk"),
+    link("first-open-movies", { expiryDate: "default" }),
+  ],
+  "matinee-pass": [link("caminandes"), link("solo-shorts")],
+  "documentary-pass": [link("vincent-moon"), link("sam-muirhead")],
 };
 
-const banner = (n: number) => `{{CDN}}/t_programImage/portal/programs/banner-0${n}`;
-const square = (n: number) => `{{CDN}}/t_programImage/portal/programs/square-0${n}`;
-const poster = (n: number) => `{{CDN}}/t_programImage/portal/programs/poster-0${n}`;
-const WORKBOOK = "{{CDN}}/portal/docs/workbook-sample.pdf";
+const BUNDLES: Partial<Record<CollectionId, ProgramsOfCombo[]>> = {
+  "pablo-vazquez": [link("caminandes"), link("lighting-spring")],
+  // Four levels deep: festival-pass → hjalti-hjalmarsson → solo-shorts → coffee-run.
+  "hjalti-hjalmarsson": [
+    link("solo-shorts"),
+    link("co-directed"),
+    link("charge", { availability: "Coming Soon" }),
+  ],
+  "colin-levy": [
+    // Lifetime on the link: whoever reaches Sintel through its director keeps it.
+    link("sintel", { availability: "Now Playing", expiryDate: "Lifetime Access" }),
+    link("agent-327"),
+  ],
+  "andy-goralczyk": [
+    link("spring", { availability: "Now Playing" }),
+    link("lighting-spring"),
+    link("singularity", { availability: "Coming Soon" }),
+  ],
+  "vincent-moon": [link("colombia"), link("sardinia", { expiryDate: SEED_DATES.sardiniaLeaves })],
+  "sam-muirhead": [link("knitting-machines"), link("open-workshops")],
 
-type Video = ProgramModule["videos"][number];
+  caminandes: [link("llama-drama"), link("gran-dillama"), link("llamigos")],
+  "solo-shorts": [link("coffee-run", { availability: "Now Playing" }), link("daily-dweebs")],
+  "co-directed": [
+    link("agent-327"),
+    // A premiere: shut until the member's seat is confirmed (SEED_CUSTOM_EXPIRY).
+    link("sprite-fright", { availability: "Pending" }),
+  ],
+  colombia: [
+    link("esperando-el-tsunami", { availability: "Now Playing" }),
+    link("son-palenque"),
+    link("pampei"),
+  ],
+  sardinia: [link("mezzo-morra"), link("paolo-angeli"), link("andrea-pisu")],
+  "knitting-machines": [link("hacked-knitting"), link("in-deep-knit")],
+  "open-workshops": [link("reprap"), link("opentechschool"), link("school-of-data")],
 
-const video = (videoName: string, url = DEMO_VIDEOS.lessonA): Video => ({ url, videoName });
+  "first-open-movies": [link("elephants-dream"), link("big-buck-bunny"), link("sintel")],
+  // The visitor's ticket for this season has ended, and each film answers that differently.
+  "two-dimensions": [
+    // Followed the ticket: ended with it.
+    link("glass-half", { addedAt: SEED_DATES.seasonOpened }),
+    // Came with the ticket to keep.
+    link("hero", { expiryDate: "Lifetime Access", addedAt: SEED_DATES.seasonOpened }),
+    // Joined after the ticket ran out, so this ticket never opens it. The Festival Pass does.
+    link("coffee-run", { expiryDate: "Lifetime Access", addedAt: SEED_DATES.addedAfterwards }),
+  ],
+};
 
-const lesson = (
-  moduleName: string,
-  videos: Video[],
-  extra: Partial<ProgramModule> = {},
-): ProgramModule => ({
-  moduleName,
-  videos,
-  summary: null,
-  homework: null,
-  workBook: null,
-  workBookFr: null,
-  ...extra,
-});
+/** Films with a landing page to themselves. The others are presented on their director's. */
+const FILM_PAGES: Partial<Record<FilmId, CollectionId | FilmId>> = {
+  "llama-drama": "caminandes",
+  "gran-dillama": "caminandes",
+  llamigos: "caminandes",
+  "coffee-run": "coffee-run",
+  "daily-dweebs": "solo-shorts",
+  "agent-327": "co-directed",
+  "sprite-fright": "sprite-fright",
+  charge: "hjalti-hjalmarsson",
+  sintel: "sintel",
+  spring: "spring",
+  "lighting-spring": "spring",
+  singularity: "andy-goralczyk",
+  "elephants-dream": "first-open-movies",
+  "big-buck-bunny": "first-open-movies",
+  "glass-half": "two-dimensions",
+  hero: "two-dimensions",
+  "esperando-el-tsunami": "colombia",
+  "son-palenque": "colombia",
+  pampei: "colombia",
+  "mezzo-morra": "sardinia",
+  "paolo-angeli": "sardinia",
+  "andrea-pisu": "sardinia",
+  "hacked-knitting": "knitting-machines",
+  "in-deep-knit": "knitting-machines",
+  reprap: "open-workshops",
+  opentechschool: "open-workshops",
+  "school-of-data": "open-workshops",
+};
 
-const standardModules = (topic: string): Record<string, ProgramModule> => ({
-  module1: lesson(`${topic}: Foundations`, [video("Lesson 1")], {
-    summary: `<p>What ${topic} covers, and how to pace yourself through it.</p>`,
-  }),
-  module2: lesson(
-    `${topic}: Practice`,
-    [video("Lesson 2a"), video("Lesson 2b", DEMO_VIDEOS.lessonB)],
-    {
-      homework: "<p>Apply the first lesson to one real example before moving on.</p>",
-    },
-  ),
-});
-
-/** Every program document starts from this; the catalog below overrides what differs. */
-const base = (_id: string, name: string, art: number): Program => ({
+const base = (_id: CatalogueId, name: string): Program => ({
   _id,
   name,
-  details: undefined,
-  registration: undefined,
-  videoTrailer: DEMO_VIDEOS.trailer,
-  bannerImgSrc: banner(art),
-  squareImgSrc: square(art),
-  posterImgSrc: poster(art <= 2 ? art : 1),
+  details: null,
+  videoTrailer: null,
+  bannerImgSrc: card(_id),
+  squareImgSrc: card(_id),
+  posterImgSrc: null,
   availability: "Available",
   hideFromPrograms: false,
 });
 
-const link = (programId: string, over: Partial<ProgramsOfCombo> = {}): ProgramsOfCombo => ({
-  programId,
-  expiryDate: "same",
-  availability: "Available",
-  ...over,
-});
+const collectionProgram = (id: CollectionId, programs: ProgramsOfCombo[]): Program => {
+  const collection = COLLECTION_BY_ID[id];
+  if (!collection) throw new Error(`No collection called "${id}".`);
+  const { title, kind, summary } = collection;
+  const isPass = kind === "pass";
+  // Only the Festival Pass has a page of its own; the passes page compares all four.
+  const details = isPass && id !== "festival-pass" ? "/memberships" : `/landing/${id}`;
+  return {
+    ...base(id, title),
+    summary,
+    details,
+    programs,
+    ...(isPass ? { isMembership: true } : { isBundle: true, collection: kind }),
+    ...(id === "first-open-movies" ? { expiryDate: SEED_DATES.seasonCloses } : {}),
+  };
+};
 
-export type SeedProgram = Program & { welcome?: BufferPageProgramInfo };
+const filmProgram = (id: FilmId): Program => {
+  const entry = FILM_BY_ID[id];
+  if (!entry) throw new Error(`No film called "${id}".`);
+  const { title, parts, ...film } = entry;
+  const page = FILM_PAGES[id];
 
-const RAW_CATALOG: SeedProgram[] = [
-  // ── Memberships (ids match src/config/membershipTiers.ts) ─────────────────────────
-  {
-    ...base("tier-3", "All-Access Membership", 1),
-    isMembership: true,
-    details: "/landing/tier-3",
-    registration: "/landing/tier-3",
-    programs: [
-      link("bundle-a"),
-      link("program-light", { availability: "Now Playing" }),
-      link("program-pending-active", { availability: "Pending" }),
-      link("program-pending-locked", { availability: "Pending" }),
-      link("program-soon", { availability: "Coming Soon" }),
-    ],
-  },
-  {
-    ...base("tier-2", "Pro Membership", 2),
-    isMembership: true,
-    programs: [link("program-b"), link("program-dated")],
-  },
-  {
-    ...base("tier-1", "Starter Membership", 3),
-    isMembership: true,
-    programs: [link("program-default")],
-  },
-  {
-    ...base("studio-pass", "Studio Pass", 4),
-    isMembership: true,
-    programs: [link("program-bonus")],
-  },
+  const modules: Record<string, ProgramModule> = {};
+  for (const [index, { name, vimeo }] of parts.entries()) {
+    modules[`module${index + 1}`] = {
+      moduleName: name,
+      videos: [{ url: vimeo, videoName: name }],
+      // The first line is the tab's heading, the rest its text.
+      summary: `By ${formatDirectors(film)}, ${film.year}\n${film.synopsis}`,
+    };
+  }
 
-  // ── Bundles ────────────────────────────────────────────────────────────────────────
-  {
-    // Level 2 of the four-level chain tier-3 → bundle-a → bundle-b → program-a.
-    ...base("bundle-a", "Creator Bundle", 5),
-    isBundle: true,
-    programs: [link("bundle-b"), link("program-lifetime", { availability: "Now Playing" })],
-  },
-  {
-    ...base("bundle-b", "Foundations Bundle", 6),
-    isBundle: true,
-    programs: [link("program-a", { availability: "Now Playing" }), link("program-hidden")],
-  },
-  {
-    // Owned but lapsed: its date becomes the Rule-0 ceiling for the two links below.
-    ...base("bundle-expired", "Archive Bundle", 2),
-    isBundle: true,
-    programs: [
-      link("program-legacy", { addedAt: SEED_DATES.legacyAdded }),
-      link("program-late", { addedAt: SEED_DATES.lateAdded }),
-    ],
-  },
-  {
-    // Retired from the catalog while still owned: the bundle card disappears, its content stays.
-    ...base("bundle-retired", "Retired Bundle", 3),
-    isBundle: true,
-    availability: "Unavailable",
-    programs: [link("program-archive-1")],
-  },
-  {
-    // Lapsed, and it links a program the member also owns for life: the valid grant must win.
-    ...base("bundle-stale", "Season Pass", 4),
-    isBundle: true,
-    programs: [link("program-bonus", { availability: "Now Playing" })],
-  },
+  return {
+    ...base(id, title),
+    posterImgSrc: poster(id),
+    details: page ? landing(page) : null,
+    availability: parts.length > 0 ? "Available" : "Coming Soon",
+    film,
+    ...(parts.length > 0 ? { modules } : {}),
+  };
+};
 
-  // ── Programs ───────────────────────────────────────────────────────────────────────
-  {
-    ...base("program-a", "Launch Playbook", 1),
-    details: "/landing/program-a",
-    registration: "/landing/program-a",
-    theme: "dark",
-    modules: {
-      welcomeCall: lesson("Welcome Call", [video("Orientation", DEMO_VIDEOS.lessonB)]),
-      module1: lesson("Positioning", [video("Find the angle")], {
-        summary: "<p>One video: finishing it marks the module complete on its own.</p>",
-      }),
-      module2: lesson("Offer Design", [video("Structure"), video("Pricing", DEMO_VIDEOS.lessonB)], {
-        summary: "<p>Two videos, a workbook, and homework: every panel of the watch page.</p>",
-        homework: "<p>Draft your offer on one page using the workbook prompts.</p>",
-        workBook: WORKBOOK,
-      }),
-      bonusCall1: lesson("Bonus Call", [video("Q&A recording")]),
-    },
-  },
-  {
-    // `newDesign` makes the welcome page ask for the extra fields served by /get-welcome-program.
-    ...base("program-b", "Brand Studio", 2),
-    newDesign: true,
-    modules: standardModules("Brand Studio"),
-    welcome: {
-      backgroundImgSrc: "{{CDN}}/t_landingPage/portal/programs/banner-02",
-      imInImgSrc: "{{CDN}}/portal/programs/im-in-01",
-      imInDownloadLink: "{{CDN}}/fl_attachment/portal/programs/im-in-01",
-    },
-  },
-  { ...base("program-lifetime", "Evergreen Essentials", 3), modules: standardModules("Evergreen") },
-  { ...base("program-dated", "Quarterly Sprint", 4), modules: standardModules("Sprint") },
-  { ...base("program-past", "Winter Intensive", 5), modules: standardModules("Intensive") },
-  {
-    // Owned with expiry "default": resolves to this document's date.
-    ...base("program-default", "Default-Expiry Lab", 6),
-    expiryDate: SEED_DATES.catalogDefault,
-    modules: standardModules("Lab"),
-  },
-  {
-    // Owned with expiry "default" but no date to resolve to: treated as expired.
-    ...base("program-default-unresolved", "Unresolved Default", 1),
-    modules: standardModules("Unresolved"),
-  },
-  { ...base("program-pending-active", "Activated Drop", 2), modules: standardModules("Drop") },
-  { ...base("program-pending-locked", "Scheduled Drop", 3), modules: standardModules("Drop") },
-  { ...base("program-legacy", "Legacy Lessons", 4), modules: standardModules("Legacy") },
-  { ...base("program-late", "Late Addition", 5), modules: standardModules("Late") },
-  { ...base("program-archive-1", "Archive Lessons", 6), modules: standardModules("Archive") },
-  { ...base("program-bonus", "Bonus Sessions", 1), modules: standardModules("Bonus") },
-  { ...base("program-soon", "Next Cohort", 2), availability: "Coming Soon" },
-  {
-    ...base("program-hidden", "Hidden Extras", 3),
-    hideFromPrograms: true,
-    modules: standardModules("Extras"),
-  },
-  {
-    ...base("program-light", "Light Theme Lab", 4),
-    theme: "light",
-    modules: standardModules("Light"),
-  },
-  // Owned, playable, and empty: the watch page gets a 204 and returns to the grid.
-  base("program-no-modules", "Empty Shell", 5),
-];
+export const CATALOG: Record<string, Program> = Object.fromEntries(
+  [
+    ...Object.entries({ ...PASSES, ...BUNDLES }).map(([id, programs]) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both records are keyed by it
+      collectionProgram(id as CollectionId, programs),
+    ),
+    ...FILM_IDS.map((id) => filmProgram(id)),
+  ].map((program) => [program._id, program]),
+);
 
-const byId = (programs: SeedProgram[]): Record<string, SeedProgram> =>
-  Object.fromEntries(programs.map((program) => [program._id, program]));
-
-export const CATALOG: Record<string, SeedProgram> = expandMedia(byId(RAW_CATALOG));
-
-/** The server projected `modules` and the welcome-page fields out of the catalog response. */
-const publicView = (program: SeedProgram): Program => {
-  const copy: SeedProgram = { ...program };
+/** The server projected `modules` out of the catalog response. */
+const publicView = (program: Program): Program => {
+  const copy: Program = { ...program };
   delete copy.modules;
-  delete copy.welcome;
   return copy;
 };
 
@@ -263,85 +228,30 @@ export const CATALOG_PUBLIC: Program[] = Object.values(CATALOG).map((program) =>
   publicView(program),
 );
 
-export const WELCOME_FIELDS: Record<string, BufferPageProgramInfo> = Object.fromEntries(
-  Object.values(CATALOG).flatMap<[string, BufferPageProgramInfo]>((program) =>
-    program.welcome ? [[program._id, program.welcome]] : [],
-  ),
-);
-
-/** Slot 3 is empty on purpose: the featured strip has to cope with a null. */
-export const FEATURED: Record<1 | 2 | 3, string | null> = {
-  1: "program-a",
-  2: "program-lifetime",
-  3: null,
+/** The three posters on the front page. */
+export const FEATURED: Record<1 | 2 | 3, FilmId> = {
+  1: "spring",
+  2: "coffee-run",
+  3: "sintel",
 };
 
-/** What every identity owns. Each entry names the rule it is there to exercise. */
+/** What every visitor holds. */
 export const SEED_GRANTS: Record<string, ProgramsOfUser> = {
-  // Active membership at the top of the four-level chain; "same" cascades its date down.
-  "tier-3": { programId: "tier-3", expiryDate: SEED_DATES.membership, isMembership: true },
-  // Lifetime standalone; also reachable through bundle-a, which must not downgrade it.
-  "program-lifetime": { programId: "program-lifetime", expiryDate: "Lifetime Access" },
-  // Dated, still valid.
-  "program-dated": { programId: "program-dated", expiryDate: SEED_DATES.dated },
-  // Dated, lapsed: shows under Past Programs, watch page answers 402.
-  "program-past": { programId: "program-past", expiryDate: SEED_DATES.past },
-  // "default" resolved from the catalog document.
-  "program-default": { programId: "program-default", expiryDate: "default" },
-  // "default" with nothing to resolve to.
-  "program-default-unresolved": { programId: "program-default-unresolved", expiryDate: "default" },
-  // Lapsed bundle: Rule 0 splits its content by `addedAt`.
-  "bundle-expired": {
-    programId: "bundle-expired",
-    expiryDate: SEED_DATES.bundleExpired,
+  // An active pass at the top of the tree; "same" carries its date all the way down.
+  "festival-pass": {
+    programId: "festival-pass",
+    expiryDate: SEED_DATES.festivalPass,
+    isMembership: true,
+  },
+  // Owned for life, and also part of a season that closes: the better grant has to win.
+  "big-buck-bunny": { programId: "big-buck-bunny", expiryDate: "Lifetime Access" },
+  // A ticket that has run out. See the three films inside it.
+  "two-dimensions": {
+    programId: "two-dimensions",
+    expiryDate: SEED_DATES.ticketEnded,
     isBundle: true,
   },
-  // Retired document, live grant: content still expands.
-  "bundle-retired": { programId: "bundle-retired", expiryDate: SEED_DATES.retired, isBundle: true },
-  // Lapsed bundle linking a program also owned for life: duplicate-grant merge.
-  "bundle-stale": { programId: "bundle-stale", expiryDate: SEED_DATES.stale, isBundle: true },
-  "program-bonus": { programId: "program-bonus", expiryDate: "Lifetime Access" },
-  // Playable but without modules: the 204 path.
-  "program-no-modules": { programId: "program-no-modules", expiryDate: "Lifetime Access" },
 };
 
-/** Activates one of the two Pending links in tier-3; the other stays locked. */
-export const SEED_CUSTOM_EXPIRY: CustomAvailability = {
-  "program-pending-active": "same",
-};
-
-const product = (
-  _id: string,
-  name: string,
-  category: string,
-  price: number,
-  stock: number,
-  description: string,
-): Product => ({
-  _id,
-  name,
-  category,
-  price,
-  stock,
-  description,
-  imageSource: `{{CDN}}/t_programImage/portal/shop/${_id}`,
-  source: `https://example.com/shop/${_id}`,
-});
-
-export const PRODUCTS: Product[] = expandMedia([
-  product("weekly-planner", "Weekly Planner", "planner", 18, 12, "Undated, one spread per week."),
-  product(
-    "dot-notebook",
-    "Dot-grid Notebook",
-    "notebook",
-    12,
-    30,
-    "A5, 160 pages, lay-flat binding.",
-  ),
-  product("focus-poster", "Focus Poster", "poster", 22, 5, "A2 print of the module-one framework."),
-  product("roadmap-poster", "Roadmap Poster", "poster", 24, 0, "A2 print, currently reprinting."),
-  product("morning-mug", "Morning Mug", "mug", 14, 40, "Ceramic, 350 ml, dishwasher safe."),
-  product("sticker-pack", "Sticker Pack", "sticker", 6, 100, "Eight die-cut vinyl stickers."),
-  // Outside the shop's category order on purpose: it has to sort last, not vanish.
-  product("canvas-tote", "Canvas Tote", "tote", 20, 15, "Heavy cotton, inside pocket."),
-]);
+/** The visitor's confirmed seat at the Sprite Fright premiere, for as long as their pass lasts. */
+export const SEED_CUSTOM_EXPIRY: CustomAvailability = { "sprite-fright": "same" };

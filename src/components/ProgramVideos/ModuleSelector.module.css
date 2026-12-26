@@ -1,48 +1,38 @@
 .allModulesDiv {
   grid-area: title;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  margin: 0 auto;
-  background-color: var(--theme-surface-elevated, rgba(255, 255, 255, 0.2));
-  border: 1px solid var(--theme-border);
+  align-self: start;
+  background-color: var(--theme-surface-elevated);
+
+  > li:not(:first-child) {
+    border-top: 1px solid var(--theme-border);
+  }
 }
 
 .moduleDiv {
-  composes: g-flex-row-centered from global;
-  justify-content: space-between;
-  text-align: center;
-  min-width: 10em;
-  width: 90%;
-  margin: 0 auto 0.5em;
-  cursor: pointer;
-  padding-top: 0.5em;
-
-  &:not(:first-child) {
-    border-top: 1px solid var(--theme-border);
-  }
+  display: flex;
+  align-items: center;
+  padding: 0.2rem 0.4rem;
+  border-left: 4px solid transparent;
 
   &.selected {
-    opacity: 0.4;
-    font-size: 1.05em;
+    border-left-color: var(--velvet);
   }
+}
+
+.expand {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem 0 0.2rem;
+  font-weight: 700;
+  text-align: left;
 }
 
 .chevrons {
   width: 1em;
   height: 1em;
-  flex-shrink: 0;
-}
-
-.checkbox {
-  width: 1.3em;
-  height: 1.3em;
-  flex-shrink: 0;
-  padding: 0.2em;
-  cursor: pointer;
-
-  &.pending {
-    cursor: not-allowed;
-    touch-action: none;
-  }
+  flex: none;
 }

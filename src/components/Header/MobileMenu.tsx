@@ -1,26 +1,18 @@
-import { useUserQuery } from "@/context/useUserQuery";
-import { HeaderMenuProps, SectionProps } from "@/interfaces";
-import { MOBILE_SECTIONS_DATA } from "@/utilities/data";
+import { HeaderMenuProps } from "@/interfaces";
 
-import LinkHeader from "./LinkHeader";
 import styles from "./MobileMenu.module.css";
+import Sections from "./Sections";
 
-const MobileMenu = ({ handleMenuClick, menuRef }: HeaderMenuProps) => {
-  const { user } = useUserQuery();
-  const isAuthorized = user?.userLevel.isAuthorized;
-
-  return (
-    <div className={styles.menu} onClick={() => handleMenuClick(false)} ref={menuRef}>
-      {MOBILE_SECTIONS_DATA.map(
-        ({ id, label, authenticatedOnly }: SectionProps) =>
-          (!authenticatedOnly || isAuthorized) && (
-            <LinkHeader key={id} id={id} mobile>
-              {label}
-            </LinkHeader>
-          ),
-      )}
-    </div>
-  );
-};
+const MobileMenu = ({ handleMenuClick, menuRef }: HeaderMenuProps) => (
+  <nav
+    id="mobile-menu"
+    aria-label="Main"
+    className={styles.menu}
+    onClick={() => handleMenuClick(false)}
+    ref={menuRef}
+  >
+    <Sections mobile />
+  </nav>
+);
 
 export default MobileMenu;

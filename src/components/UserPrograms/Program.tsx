@@ -1,42 +1,47 @@
-import "react-lazy-load-image-component/src/effects/blur.css";
 import { clsx } from "clsx";
-import { LazyLoadImage } from "react-lazy-load-image-component";
 import { Link } from "react-router-dom";
 
-import { handleLinkGeneratorVideoPage } from "../Reused/handlers";
-import { GenerateImageProps, ProgramComponentProps } from "./interfaces";
+import { describeProgram } from "@/utilities/film";
+import { formatDay } from "@/utilities/formatDay";
+
+import { LIFETIME } from "../Reused/handlers";
+import type { ProgramComponentProps } from "./interfaces";
 import styles from "./Program.module.css";
+import { programLink } from "./programLink";
 
-const generateImgSrc = ({ program: source, disabled: isDisabled }: GenerateImageProps) => {
-  const imgSrc = source.bannerImgSrc;
-  if (!imgSrc || !isDisabled) {
-    return imgSrc;
-  }
-  return imgSrc.replace("t_programImage/", "t_lockedProgram/");
-};
+const Program = ({ program, catalogue, terms }: ProgramComponentProps) => {
+  const isComingSoon = program.availability === "Coming Soon";
+  const isLocked = Boolean(program.isExpired);
+  const link = programLink(program);
+  const term = isComingSoon ? undefined : terms[program._id];
+  const lastDay = formatDay(term);
 
-const Program = ({ program, locked, gridArea, scrollPosition }: ProgramComponentProps) => {
-  const link = handleLinkGeneratorVideoPage({ program, locked });
-  const disabled = link === "" || locked;
-  return (
-    <Link
-      to={link}
-      onClick={disabled ? (e) => e.preventDefault() : undefined}
-      title={disabled ? "You don’t have access to this program." : undefined}
-      aria-disabled={disabled}
-      className={clsx(styles.imageWrapper, gridArea, disabled && styles.disabled)}
-    >
-      <LazyLoadImage
-        className={styles.thumbnail}
-        alt={program.name}
-        src={generateImgSrc({ program, disabled })}
-        scrollPosition={scrollPosition}
-        effect="blur"
-        useIntersectionObserver={true}
-        wrapperClassName={styles.centeredImage}
-      />
-      <p className={styles.name}>{program.name}</p>
+  const content = (
+    <>
+      <span className={styles.frame}>
+        {program.bannerImgSrc && (
+          <img className={styles.thumbnail} alt="" src={program.bannerImgSrc} loading="lazy" />
+        )}
+        {(isLocked || isComingSoon) && (
+          <span className={styles.badge}>{isComingSoon ? "Coming soon" : "Locked"}</span>
+        )}
+      </span>
+      <span className={styles.name}>{program.name}</span>
+      <span className={styles.meta}>
+        {describeProgram(program, catalogue)}
+        {term === LIFETIME && <span className={styles.term}>Yours to keep</span>}
+        {lastDay && <span className={styles.term}>Until {lastDay}</span>}
+      </span>
+    </>
+  );
+
+  const className = clsx(styles.card, isLocked && styles.locked);
+  return link ? (
+    <Link to={link} className={className}>
+      {content}
     </Link>
+  ) : (
+    <div className={className}>{content}</div>
   );
 };
 

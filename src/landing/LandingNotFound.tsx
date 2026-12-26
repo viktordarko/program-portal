@@ -1,22 +1,22 @@
-import { Link } from "react-router-dom";
+import { Button } from "@/components/Reused/atoms";
+import { site } from "@/config/site";
 
-import { Button, NeonContainer } from "@/components/Reused/atoms";
+import door from "../components/Enter/index.module.css";
 
-import styles from "./styles/LandingIndex.module.css";
-
-/** A slug with no page document behind it. */
+/** A slug with no page behind it. */
 const LandingNotFound = () => (
-  <div className={styles.main}>
-    <h1>No such page</h1>
-    <NeonContainer>
-      <p>
-        That landing page does not exist in this demo. <Link to="/landing">See what does</Link>.
-      </p>
-    </NeonContainer>
-    <Button withTheme link="/landing" isInternalLink>
-      Back to the landing pages
-    </Button>
-  </div>
+  <section className={door.page}>
+    <title>{`No such page | ${site.name}`}</title>
+    <h1>Nobody by that name</h1>
+    <p>
+      There is no page at this address. Everyone in the festival is on the directors&apos; page.
+    </p>
+    <div className={door.actions}>
+      <Button theme="solid" link="/landing" isInternalLink>
+        See the directors
+      </Button>
+    </div>
+  </section>
 );
 
 export default LandingNotFound;

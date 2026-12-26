@@ -10,8 +10,6 @@ interface ImportMetaEnv {
   readonly VITE_CLOUDINARY_CLOUD_NAME: string;
   /** "mock" (default) starts the in-browser API; "remote" talks to VITE_BACKEND_URL. */
   readonly VITE_API_MODE?: "mock" | "remote";
-  /** Only needed if a workbook is hosted on Google Drive; Cloudinary-hosted PDFs never use it. */
-  readonly VITE_GDRIVE_API_KEY?: string;
 }
 
 interface ImportMeta {
